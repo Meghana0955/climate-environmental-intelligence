@@ -3,7 +3,7 @@ src/llm.py
 
 LLM integration module — isolated so the provider can be swapped easily.
 
-Default provider : Google Gemini (google-generativeai SDK)
+Default provider : Google Gemini (google-genai SDK)
 Configuration    : LLM_API_KEY and LLM_MODEL environment variables
 
 The prompt enforces grounded answering:
@@ -22,7 +22,7 @@ load_dotenv()
 # ── Configuration ────────────────────────────────────────────────────────────
 
 LLM_API_KEY  = os.getenv("LLM_API_KEY", "")
-LLM_MODEL    = os.getenv("LLM_MODEL", "gemini-1.5-flash")
+LLM_MODEL    = os.getenv("LLM_MODEL", "gemini-3.6-flash")
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "gemini")
 
 # ── Prompt template ──────────────────────────────────────────────────────────
@@ -81,11 +81,12 @@ def _build_prompt(question: str, context: str, live_data: Optional[str] = None) 
 def _generate_with_gemini(prompt: str) -> str:
     """Call the Google Gemini API and return the response text."""
     try:
-        import google.generativeai as genai
+        from google import genai
+        from google.genai import types as genai_types
     except ImportError:
         return (
-            "Error: The `google-generativeai` package is not installed. "
-            "Run: pip install google-generativeai"
+            "Error: The `google-genai` package is not installed. "
+            "Run: pip install google-genai"
         )
 
     if not LLM_API_KEY:
@@ -101,11 +102,11 @@ def _generate_with_gemini(prompt: str) -> str:
         )
 
     try:
-        genai.configure(api_key=LLM_API_KEY)
-        model = genai.GenerativeModel(LLM_MODEL)
-        response = model.generate_content(
-            prompt,
-            generation_config=genai.types.GenerationConfig(
+        client = genai.Client(api_key=LLM_API_KEY)
+        response = client.models.generate_content(
+            model=LLM_MODEL,
+            contents=prompt,
+            config=genai_types.GenerateContentConfig(
                 temperature=0.2,        # low temperature for factual answers
                 max_output_tokens=1024,
             ),
