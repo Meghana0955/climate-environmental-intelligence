@@ -1,0 +1,104 @@
+# Environmental Health
+
+## What Is Environmental Health?
+
+Environmental health is the branch of public health that focuses on how the
+natural and built environment affects human health and well-being. It examines
+how exposure to physical, chemical, biological, and social environmental factors
+contributes to disease, disability, and death.
+
+## Key Environmental Health Hazards
+
+### Air Pollution and Respiratory Health
+
+Exposure to outdoor and indoor air pollutants is one of the most significant
+environmental health risks. Air pollution causes or worsens:
+
+- **Asthma**: Both PM2.5 and ozone are established triggers for asthma attacks.
+  Children are particularly vulnerable because their lungs are still developing.
+- **Chronic Obstructive Pulmonary Disease (COPD)**: Long-term exposure to
+  particulates and other pollutants damages lung tissue irreversibly.
+- **Lung cancer**: The International Agency for Research on Cancer (IARC)
+  classified outdoor air pollution (particularly fine particles) as a
+  Group 1 human carcinogen in 2013.
+- **Cardiovascular disease**: Inhaled fine particles enter the bloodstream,
+  promoting inflammation, arterial plaque formation, and blood clotting,
+  increasing the risk of heart attack and stroke.
+
+### Heat and Health
+
+Extreme heat has direct health effects:
+- **Heat exhaustion**: Heavy sweating, weakness, cold and pale skin, fast
+  weak pulse, nausea, and fainting.
+- **Heatstroke**: Body temperature above 40°C, hot dry skin, rapid strong
+  pulse, and possible unconsciousness — a medical emergency.
+- Heat exacerbates existing cardiovascular, respiratory, and kidney conditions.
+- Urban populations face amplified risks due to the urban heat island effect,
+  where cities are significantly warmer than surrounding rural areas due to
+  heat absorption by buildings and roads, and reduced vegetation.
+
+### Water Quality and Health
+
+Contaminated drinking water is a major health risk, particularly in low-income
+settings. Pathogens (bacteria, viruses, parasites), chemical pollutants
+(heavy metals, pesticides, nitrates), and industrial waste can contaminate
+surface water and groundwater.
+
+Climate change affects water quality by:
+- Increasing flood events that overwhelm sewage systems
+- Concentrating pollutants during droughts
+- Warming water temperatures, promoting algal blooms
+
+### Noise Pollution
+
+Chronic exposure to traffic and industrial noise causes:
+- Hearing impairment
+- Sleep disturbance
+- Cardiovascular stress
+- Reduced cognitive function in children
+
+### UV Radiation
+
+Stratospheric ozone depletion allows more UV-B radiation to reach the surface.
+Excessive UV exposure causes skin cancers (melanoma and non-melanoma), cataracts,
+and suppression of the immune system. The Montreal Protocol has been largely
+successful in protecting the ozone layer, but recovery is still in progress.
+
+## Vulnerable Populations
+
+Certain groups are disproportionately affected by environmental health hazards:
+- **Children**: More susceptible to pollutants due to developing organ systems,
+  higher respiratory rate, and outdoor play time.
+- **Elderly**: Reduced physiological resilience and higher prevalence of
+  pre-existing conditions.
+- **People with pre-existing conditions**: Particularly respiratory and
+  cardiovascular disease.
+- **Low-income communities**: Often located closer to pollution sources and
+  with less access to protective resources (air conditioning, health care).
+
+## Environmental Justice
+
+Environmental justice is the principle that all people, regardless of race,
+income, or national origin, have the right to a clean and healthy environment
+and equal protection under environmental laws. Communities of colour and
+low-income communities historically bear a disproportionate share of environmental
+burdens from industrial facilities, waste sites, and traffic pollution.
+
+## Measuring Environmental Health Impact
+
+The burden of disease attributable to environmental factors is measured using
+metrics such as:
+- **Disability-Adjusted Life Years (DALYs)**: Combines years of life lost to
+  premature death and years lived with disability.
+- **Premature deaths**: The WHO estimates 13.7 million deaths per year are
+  attributable to environmental causes.
+
+## Protecting Environmental Health
+
+- Implement clean air regulations for industry and transport.
+- Improve urban green space and tree cover.
+- Ensure universal access to safe drinking water and sanitation.
+- Design cities and buildings to be resilient to heat.
+- Restrict use of hazardous chemicals in consumer products.
+- Monitor and enforce environmental standards.
+- Invest in environmental health research and surveillance systems.

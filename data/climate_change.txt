@@ -1,0 +1,83 @@
+# Climate Change
+
+## What Is Climate Change?
+
+Climate change refers to long-term shifts in global temperatures and weather
+patterns. While some degree of natural climate variability has always existed,
+since the mid-20th century human activities — particularly the burning of fossil
+fuels — have become the dominant driver of observed climate change.
+
+## The Greenhouse Effect
+
+The Earth's climate system is powered by solar radiation. When sunlight reaches
+the surface, it is absorbed and re-emitted as infrared (heat) radiation. Certain
+gases in the atmosphere — called greenhouse gases — trap this outgoing heat,
+preventing it from escaping to space. This natural "greenhouse effect" is what
+makes the Earth habitable.
+
+The problem arises when human activities significantly increase the concentration
+of greenhouse gases, enhancing the warming effect beyond natural levels.
+
+## Evidence for Climate Change
+
+The scientific consensus on climate change is overwhelming, supported by data
+from multiple independent lines of evidence:
+
+- **Global average temperature**: The global average surface temperature has
+  risen by approximately 1.1°C above pre-industrial levels (as of the early 2020s),
+  with most of the warming occurring since the 1970s.
+- **Sea level rise**: Global mean sea level has risen by about 20 cm since 1900,
+  with the rate accelerating in recent decades due to ice melt and thermal expansion.
+- **Arctic sea ice decline**: Arctic sea ice extent has declined dramatically,
+  with September (summer minimum) extent about 40% lower than in the 1980s.
+- **Glacier retreat**: Mountain glaciers worldwide are retreating at unprecedented
+  rates, threatening freshwater supplies for millions of people.
+- **Ocean warming and acidification**: The oceans have absorbed over 90% of the
+  excess heat from global warming, and roughly 30% of emitted CO2, causing ocean
+  acidification that threatens marine ecosystems.
+- **Extreme weather**: The frequency and intensity of heatwaves, heavy precipitation
+  events, and droughts have increased in many regions.
+
+## Key Drivers of Climate Change
+
+1. **Burning fossil fuels** (coal, oil, natural gas): The largest source of
+   greenhouse gas emissions globally, accounting for roughly 75% of global
+   greenhouse gas emissions and nearly 90% of CO2 emissions.
+
+2. **Deforestation**: Forests act as carbon sinks. When they are cleared, stored
+   carbon is released and future absorption capacity is lost.
+
+3. **Agriculture**: Livestock farming produces methane, and rice cultivation and
+   fertiliser use generate nitrous oxide. Agriculture accounts for about 18-20%
+   of global greenhouse gas emissions.
+
+4. **Industrial processes**: Cement production, steel manufacturing, and chemical
+   production release CO2 and other greenhouse gases.
+
+5. **Waste**: Decomposing organic waste in landfills produces methane.
+
+## Consequences of Climate Change
+
+- More frequent and severe heatwaves
+- Increased flooding in coastal and river-adjacent areas
+- More intense tropical cyclones and hurricanes
+- Prolonged droughts and desertification in some regions
+- Reduced agricultural productivity in vulnerable areas
+- Loss of biodiversity and ecosystem disruption
+- Climate migration and social instability
+
+## Climate Goals and Agreements
+
+The Paris Agreement (2015) established an international commitment to limit
+global warming to well below 2°C above pre-industrial levels, with efforts to
+limit warming to 1.5°C. Achieving these goals requires rapid, deep reductions
+in global greenhouse gas emissions — reaching net zero by approximately 2050.
+
+## What Needs to Change?
+
+- Transitioning from fossil fuels to renewable energy (solar, wind, hydro)
+- Improving energy efficiency in buildings, transport, and industry
+- Protecting and restoring forests and other natural carbon sinks
+- Adopting sustainable agricultural practices
+- Developing and deploying carbon capture technologies
+- Supporting vulnerable communities in adapting to climate impacts

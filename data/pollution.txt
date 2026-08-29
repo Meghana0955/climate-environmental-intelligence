@@ -1,0 +1,81 @@
+# PM2.5 and PM10 — Particulate Matter
+
+## What Is Particulate Matter?
+
+Particulate matter (PM) is a mixture of solid particles and liquid droplets
+suspended in the air. These particles vary greatly in size, composition, and
+origin. Two size fractions are most commonly studied for their health effects:
+
+- **PM2.5**: Particles with an aerodynamic diameter of 2.5 micrometres (μm)
+  or smaller. Also called "fine particles".
+- **PM10**: Particles with an aerodynamic diameter of 10 micrometres or
+  smaller. Includes PM2.5 and also coarser particles.
+
+To put the size in perspective: a human hair is approximately 70 μm in
+diameter. PM2.5 particles are about 30 times smaller than a single hair.
+
+## Why PM2.5 Is More Dangerous Than PM10
+
+The smaller the particle, the deeper it can penetrate into the respiratory
+system. PM10 particles are filtered by the nose and upper airways. PM2.5
+particles, being much finer, pass through the nose and throat and reach
+the alveoli (air sacs) deep in the lungs. From there, the particles can
+enter the bloodstream and affect other organs.
+
+## Health Effects of PM2.5 Exposure
+
+**Short-term exposure (hours to days):**
+- Irritation of the eyes, nose, and throat
+- Coughing and shortness of breath
+- Worsening of asthma and other respiratory conditions
+- Increased risk of heart attack and stroke in susceptible individuals
+
+**Long-term exposure (months to years):**
+- Reduced lung development in children
+- Chronic obstructive pulmonary disease (COPD)
+- Cardiovascular disease and premature death
+- Increased cancer risk
+
+## Health Effects of PM10 Exposure
+
+PM10 exposure causes respiratory irritation, coughing, and aggravation
+of asthma and chronic bronchitis. While less likely than PM2.5 to reach
+deep lung tissue, coarse particles can still damage the upper airways.
+
+## Sources of PM2.5 and PM10
+
+**Primary sources** (particles emitted directly):
+- Vehicle exhaust, especially diesel engines
+- Industrial emissions and construction dust
+- Agricultural burning and crop residue combustion
+- Wildfires and biomass burning
+- Cooking over open fires or solid-fuel stoves
+
+**Secondary sources** (particles formed in the atmosphere):
+- Chemical reactions involving nitrogen oxides (NOx), sulphur dioxide (SO2),
+  ammonia (NH3), and volatile organic compounds (VOCs)
+
+## WHO Air Quality Guidelines for Particulate Matter (2021)
+
+| Pollutant | Annual mean guideline | 24-hour mean guideline |
+|-----------|-----------------------|------------------------|
+| PM2.5     | 5 μg/m³               | 15 μg/m³               |
+| PM10      | 15 μg/m³              | 45 μg/m³               |
+
+Many cities around the world regularly exceed these guideline values, particularly
+in South Asia, East Asia, and parts of sub-Saharan Africa.
+
+## Monitoring and Units
+
+Ambient PM concentrations are measured by instruments at fixed monitoring
+stations and reported as micrograms per cubic metre (μg/m³). Portable
+sensors using optical detection are also increasingly used, though accuracy
+varies compared to regulatory-grade equipment.
+
+## Reducing Particulate Matter Exposure
+
+- Use cleaner transportation: walking, cycling, or electric vehicles.
+- Avoid burning waste, wood, or crop residues.
+- Use properly ventilated stoves and clean cooking fuels.
+- Plant trees and vegetation as dust barriers near roads.
+- Support policies that reduce industrial and vehicle emissions.

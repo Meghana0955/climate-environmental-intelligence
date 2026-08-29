@@ -1,0 +1,106 @@
+# Greenhouse Gases
+
+## What Are Greenhouse Gases?
+
+Greenhouse gases (GHGs) are atmospheric gases that absorb and re-emit infrared
+radiation, contributing to the greenhouse effect that warms the Earth's surface.
+Without any greenhouse gases, the average surface temperature would be about
+-18°C instead of the current +15°C.
+
+The problem is that human activities are increasing the concentrations of these
+gases far beyond natural levels, intensifying the greenhouse effect and causing
+global warming.
+
+## Major Greenhouse Gases
+
+### Carbon Dioxide (CO2)
+
+- **Sources**: Burning fossil fuels (coal, oil, natural gas), deforestation,
+  cement and steel production, land-use changes.
+- **Atmospheric lifetime**: Centuries to millennia (CO2 persists for a very
+  long time in the atmosphere).
+- **Global Warming Potential (GWP)**: Defined as 1 (the reference gas).
+- **Concentration**: Pre-industrial level was approximately 280 ppm (parts per
+  million). Current levels have exceeded 420 ppm — the highest in at least
+  3 million years.
+- CO2 is responsible for approximately 64% of enhanced greenhouse warming.
+
+### Methane (CH4)
+
+- **Sources**: Livestock digestion (enteric fermentation), rice paddies, landfills,
+  natural gas leaks, coal mines, and wetlands.
+- **Atmospheric lifetime**: About 12 years — shorter than CO2.
+- **GWP (100-year)**: About 28–36 times more potent than CO2 over 100 years.
+  Over 20 years, the GWP is about 80–87.
+- Methane is responsible for approximately 17% of enhanced greenhouse warming.
+
+### Nitrous Oxide (N2O)
+
+- **Sources**: Agricultural soils (fertiliser use), livestock manure, combustion
+  of fossil fuels, and industrial processes.
+- **Atmospheric lifetime**: About 114 years.
+- **GWP (100-year)**: About 265–298 times more potent than CO2.
+- N2O is also a significant ozone-depleting substance.
+
+### Water Vapour (H2O)
+
+- The most abundant greenhouse gas in the atmosphere, but its concentration
+  in the atmosphere is primarily controlled by temperature — it acts as a
+  feedback amplifier rather than a forcing agent.
+- As the climate warms due to other GHGs, more water evaporates, amplifying
+  warming further.
+
+### Ozone (O3) — Tropospheric
+
+- Formed at ground level by chemical reactions between nitrogen oxides and
+  volatile organic compounds in the presence of sunlight.
+- Acts as a greenhouse gas in the troposphere.
+- Also a respiratory irritant that harms human health and plant growth.
+
+### Hydrofluorocarbons (HFCs), Perfluorocarbons (PFCs), and SF6
+
+- Industrial gases used in refrigeration, air conditioning, semiconductor
+  manufacturing, and electrical equipment.
+- Extremely potent greenhouse gases with GWPs of thousands to tens of thousands.
+- Regulated under the Kigali Amendment to the Montreal Protocol.
+
+## How Greenhouse Gases Are Measured
+
+Greenhouse gas concentrations are measured in:
+
+- **Parts per million (ppm)**: For CO2 (currently ~421 ppm)
+- **Parts per billion (ppb)**: For CH4 (~1900 ppb) and N2O (~334 ppb)
+
+Emissions are typically reported in tonnes of CO2-equivalent (tCO2e),
+which weights each gas by its global warming potential.
+
+## Global Greenhouse Gas Emissions by Sector
+
+| Sector                      | Approximate share |
+|-----------------------------|-------------------|
+| Energy (electricity & heat) | ~34%              |
+| Transport                   | ~16%              |
+| Industry                    | ~24%              |
+| Agriculture                 | ~18%              |
+| Buildings                   | ~6%               |
+| Waste                       | ~3%               |
+
+## The Carbon Budget
+
+The concept of a "carbon budget" defines the maximum cumulative amount of
+CO2 that can be emitted globally while still having a reasonable chance of
+limiting warming to 1.5°C or 2°C. As of the early 2020s, the remaining
+budget for 1.5°C is small and being consumed rapidly by current emissions.
+
+## Reducing Greenhouse Gas Emissions
+
+- **Energy**: Transition from fossil fuels to renewables (solar, wind, hydro,
+  geothermal, nuclear).
+- **Transport**: Electrify vehicles, promote public transit, cycling, and
+  reduce aviation where possible.
+- **Industry**: Improve efficiency, adopt green hydrogen, and develop
+  carbon capture technologies.
+- **Agriculture**: Reduce methane from livestock, improve fertiliser management,
+  and reduce food waste.
+- **Land use**: Protect and restore forests, wetlands, and grasslands.
+- **Buildings**: Improve insulation, adopt heat pumps, and use low-carbon materials.

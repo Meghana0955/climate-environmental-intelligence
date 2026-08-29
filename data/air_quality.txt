@@ -1,0 +1,82 @@
+# Air Quality
+
+## What Is Air Quality?
+
+Air quality refers to the condition of the air within our surrounding environment.
+Good air quality means the air is clean, clear, and free from pollutants at
+concentrations that could harm human health or the environment.
+
+## Why Air Quality Matters
+
+Poor air quality is one of the largest environmental health risks globally.
+According to the World Health Organization (WHO), air pollution causes approximately
+7 million premature deaths per year. Breathing polluted air over extended periods
+is linked to respiratory diseases, cardiovascular disease, stroke, lung cancer,
+and adverse pregnancy outcomes.
+
+## How Air Quality Is Measured
+
+Air quality is measured using monitoring stations that detect concentrations of
+specific pollutants in the ambient air. Common pollutants monitored include:
+
+- Particulate Matter (PM2.5 and PM10)
+- Nitrogen Dioxide (NO2)
+- Sulphur Dioxide (SO2)
+- Carbon Monoxide (CO)
+- Ozone (O3)
+- Volatile Organic Compounds (VOCs)
+
+Measurements are typically reported as mass per volume (e.g., micrograms per
+cubic metre, μg/m³) or parts per billion (ppb).
+
+## Air Quality Index (AQI)
+
+Many countries publish a composite Air Quality Index (AQI) that summarises
+overall air quality for the public using a numerical scale and colour-coded
+categories ranging from "Good" to "Hazardous". National AQI systems differ
+in their calculation methods and pollutant weightings.
+
+The WHO publishes separate guideline values for individual pollutants based
+on health evidence. For example, the WHO 2021 guideline for PM2.5 is
+5 μg/m³ as an annual mean.
+
+## Sources of Air Pollution
+
+Indoor and outdoor air pollution originates from a variety of sources:
+
+- **Transport**: Vehicle exhaust produces nitrogen oxides, carbon monoxide,
+  and fine particulate matter.
+- **Industry**: Manufacturing, mining, and chemical processing emit sulphur
+  dioxide, particulates, and volatile compounds.
+- **Energy production**: Burning fossil fuels at power plants releases
+  nitrogen oxides, sulphur dioxide, and carbon dioxide.
+- **Agriculture**: Fertiliser application and livestock farming release
+  ammonia, which contributes to secondary particulate formation.
+- **Residential heating and cooking**: Biomass burning and coal use
+  release significant amounts of fine particulates and carbon monoxide.
+- **Natural sources**: Wildfires, dust storms, volcanic eruptions, and
+  pollen also contribute to ambient air pollution.
+
+## PM2.5 Qualitative WHO Thresholds (24-hour mean)
+
+| PM2.5 (μg/m³) | Category                          |
+|---------------|-----------------------------------|
+| 0–5           | Good                              |
+| 5–15          | Moderate                          |
+| 15–25         | Unhealthy for sensitive groups    |
+| 25–35         | Unhealthy                         |
+| 35–75         | Very unhealthy                    |
+| > 75          | Hazardous                         |
+
+Note: The thresholds above are illustrative; consult your local authority
+for regulatory AQI definitions.
+
+## Protecting Yourself During Poor Air Quality
+
+- Check local air quality forecasts before outdoor activities.
+- Reduce strenuous outdoor exercise on high-pollution days.
+- Keep windows closed when outdoor pollution is elevated.
+- Use air purifiers with HEPA filters indoors.
+- Wear properly fitted N95 or equivalent respirators when necessary.
+- Vulnerable groups (children, elderly, those with respiratory or
+  cardiovascular conditions) should take extra precautions.

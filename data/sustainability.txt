@@ -1,0 +1,100 @@
+# Sustainability and Environmental Protection
+
+## What Is Sustainability?
+
+Sustainability refers to meeting the needs of the present without compromising
+the ability of future generations to meet their own needs. The concept was
+defined in the 1987 Brundtland Commission report "Our Common Future".
+
+Sustainability is commonly understood across three interconnected dimensions:
+- **Environmental**: Preserving ecosystems, biodiversity, and natural resources
+- **Social**: Ensuring equity, health, and well-being for all people
+- **Economic**: Supporting livelihoods and economies without depleting resources
+
+## Why Sustainability Matters
+
+The planet's natural systems — the atmosphere, oceans, forests, freshwater
+systems, and soil — provide the foundation for all human activity. Overexploiting
+these systems threatens food security, water availability, climate stability,
+and ultimately human civilisation itself.
+
+Key planetary boundaries that are being exceeded or approached include:
+- Climate change (greenhouse gas concentrations)
+- Biodiversity loss
+- Land-system change (deforestation)
+- Freshwater use
+- Nitrogen and phosphorus flows from fertilisers
+
+## What Individuals Can Do
+
+While systemic change is essential, individual actions collectively also
+have a meaningful impact:
+
+### Food and Diet
+- Reduce consumption of red meat and dairy, which have high carbon footprints.
+- Choose locally sourced and seasonal produce to reduce transport emissions.
+- Reduce food waste — approximately one-third of all food produced globally
+  is wasted, generating about 8% of global greenhouse gas emissions.
+- Compost organic waste instead of sending it to landfill.
+
+### Energy at Home
+- Switch to renewable energy suppliers or install solar panels where possible.
+- Improve home insulation to reduce heating and cooling energy use.
+- Replace gas boilers with heat pumps when equipment needs replacing.
+- Use energy-efficient appliances and lighting (e.g., LED bulbs).
+- Turn off electronics at the plug rather than leaving them on standby.
+
+### Transport
+- Walk, cycle, or use public transport for shorter journeys.
+- Consider an electric or hybrid vehicle for your next car purchase.
+- Reduce the frequency of flying, particularly short-haul flights that can
+  be replaced with train journeys.
+- Work from home where possible to reduce commuting emissions.
+
+### Shopping and Consumption
+- Buy less and buy better: choose durable, repairable goods.
+- Favour second-hand, refurbished, and recycled products.
+- Avoid single-use plastics and choose products with minimal packaging.
+- Choose products with environmental certifications (e.g., FSC, Fairtrade,
+  energy star ratings).
+
+### Water Conservation
+- Fix leaking taps and pipes promptly.
+- Take shorter showers.
+- Collect rainwater for garden use.
+- Install water-efficient appliances and fixtures.
+
+### Community and Advocacy
+- Support environmental organisations and campaigns.
+- Vote for candidates and policies that prioritise climate action.
+- Engage with local councils on sustainable planning and transport.
+- Share knowledge about sustainability in your workplace and community.
+
+## Circular Economy
+
+The circular economy is an economic model that aims to eliminate waste and
+the continual use of resources. Products are designed to be reused, repaired,
+refurbished, and recycled at the end of their life, rather than discarded.
+
+Contrast with the traditional "linear economy": take → make → dispose.
+
+## Sustainable Development Goals (SDGs)
+
+The United Nations' 17 Sustainable Development Goals, adopted in 2015 as part
+of the 2030 Agenda, provide a universal framework for sustainable development.
+Relevant goals include:
+
+- SDG 7: Affordable and Clean Energy
+- SDG 11: Sustainable Cities and Communities
+- SDG 12: Responsible Consumption and Production
+- SDG 13: Climate Action
+- SDG 14: Life Below Water
+- SDG 15: Life on Land
+
+## Corporate Sustainability
+
+Businesses increasingly adopt sustainability strategies including:
+- Setting science-based targets for emissions reduction
+- Publishing annual sustainability/ESG reports
+- Adopting renewable energy and improving supply chain transparency
+- Reducing packaging and switching to sustainable materials

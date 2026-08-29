@@ -1,0 +1,94 @@
+# Extreme Weather Events
+
+## What Are Extreme Weather Events?
+
+Extreme weather events are unusual, severe, or unseasonal weather conditions that
+are at the extreme ends of the historical distribution of observations. They include:
+
+- Heatwaves
+- Cold snaps and blizzards
+- Intense rainfall and flooding
+- Droughts
+- Tropical cyclones, hurricanes, and typhoons
+- Tornadoes
+- Wildfires (often triggered by extreme heat and drought)
+- Storm surges
+
+## Climate Change and Extreme Weather
+
+Human-caused climate change is altering the frequency, intensity, and geography
+of many types of extreme weather events. The Intergovernmental Panel on Climate
+Change (IPCC) Sixth Assessment Report (AR6, 2021) concluded:
+
+- **Heatwaves**: More frequent and more intense globally. Events that previously
+  occurred once every 50 years now occur about 5 times more frequently due to
+  approximately 1°C of global warming.
+- **Heavy rainfall**: The intensity of extreme precipitation events has increased
+  in most regions. A warmer atmosphere holds more water vapour (about 7% more
+  per 1°C of warming), fuelling heavier downpours.
+- **Droughts**: Agricultural and ecological droughts have increased in frequency
+  and severity in many regions, particularly the Mediterranean, southern Africa,
+  and parts of Australia and the Americas.
+- **Tropical cyclones**: While the total number of tropical storms may not
+  increase, the proportion reaching Category 4 or 5 intensity is projected to
+  increase, and the storms are bringing more intense rainfall.
+- **Wildfires**: Fire weather (hot, dry, and windy conditions) is becoming more
+  common in many fire-prone regions.
+
+## How Heatwaves Work
+
+A heatwave is an extended period of abnormally high temperatures relative to the
+expected conditions for that region and time of year. Heatwaves can be driven by:
+
+- High-pressure systems that trap and compress warm air ("heat domes")
+- Reduced cloud cover and low soil moisture (which normally provides cooling
+  through evaporation)
+- Urban heat island effects in cities
+
+Health risks include heat exhaustion, heatstroke, and worsening of heart and
+respiratory conditions. Heatwaves are already among the deadliest natural disasters.
+
+## Flooding
+
+Flooding can result from:
+- **River flooding**: Prolonged rainfall exceeds river capacity
+- **Flash flooding**: Intense localised rainfall overwhelms drainage systems
+- **Coastal flooding**: Storm surges combined with sea level rise inundate
+  low-lying coastal areas
+- **Urban flooding**: Impermeable surfaces prevent rainwater absorption
+
+As global mean sea level rises (driven by thermal expansion of oceans and melting
+ice sheets and glaciers), coastal flooding will worsen even without changes in
+storm intensity.
+
+## Droughts
+
+Droughts occur when precipitation is significantly below normal for an extended
+period. Climate change intensifies droughts through:
+- Higher temperatures increasing evaporation from soils and water bodies
+- Shifts in precipitation patterns reducing rainfall in already dry regions
+- Earlier snowmelt reducing summer water availability in snow-fed river basins
+
+## The Compound Event Problem
+
+Climate change increases the risk of "compound events" — when multiple hazards
+occur simultaneously or in sequence, such as a drought followed immediately by
+wildfires, or a heatwave coinciding with flooding from a tropical storm.
+
+## Early Warning and Preparedness
+
+Modern meteorological and climate services use:
+- Numerical weather prediction models run on supercomputers
+- Satellite data for real-time monitoring
+- Seasonal forecasting for drought and flood risk
+- Early warning systems to alert populations in advance of extreme events
+
+Preparedness measures include flood defences, drought-resilient crops, green
+building design for extreme heat, and community emergency planning.
+
+## The Cost of Extreme Weather
+
+Extreme weather events already cost hundreds of billions of dollars annually in
+economic damage and displace millions of people. Without significant reductions
+in greenhouse gas emissions, these costs are projected to increase dramatically
+through the 21st century.
