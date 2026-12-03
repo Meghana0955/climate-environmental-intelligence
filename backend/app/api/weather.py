@@ -20,7 +20,13 @@ def geocode(city: str = Query(..., min_length=1, max_length=100)):
     result = geocoding.geocode_city(city)
     if result is None:
         raise HTTPException(status_code=404, detail=f"No location found for '{city}'.")
-    return result
+    return _raise_on_error(result)  # the service reports network failures as {"error": ...}
+
+
+@router.get("/geocode/reverse")
+def reverse_geocode(lat: float = Query(..., ge=-90, le=90), lon: float = Query(..., ge=-180, le=180)):
+    """Name the place at these coordinates (falls back to "Your location")."""
+    return geocoding.reverse_geocode(lat, lon)
 
 
 @router.get("/weather/current")
