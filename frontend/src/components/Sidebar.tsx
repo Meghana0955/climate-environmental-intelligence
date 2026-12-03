@@ -1,6 +1,6 @@
 "use client";
 
-import { Cloud, MapPin, MessageSquare, Plus, Trash2, X } from "lucide-react";
+import { BookOpen, Cloud, MapPin, MessageSquare, Plus, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
@@ -34,6 +34,12 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           className={`${navLink} ${pathname === "/dashboard" ? "bg-sand/70 font-medium" : ""}`}>
           <Cloud size={17} aria-hidden /> Live conditions
         </Link>
+        {user?.role === "admin" && (
+          <Link href="/admin" onClick={onNavigate} aria-current={pathname === "/admin" ? "page" : undefined}
+            className={`${navLink} ${pathname === "/admin" ? "bg-sand/70 font-medium" : ""}`}>
+            <BookOpen size={17} aria-hidden /> Library
+          </Link>
+        )}
       </nav>
 
       <section aria-labelledby="chats-h" className="min-h-0">
