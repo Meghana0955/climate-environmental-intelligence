@@ -517,7 +517,7 @@ Tests that need a database skip themselves if none is available. External servic
 - **Google sign-in:** signature, audience and expiry are verified, and the email must be verified.
 - **Rate limits:** login 8 per minute per account and 30 per minute per IP; chat 12 per minute and 150 per day per user.
 - **Isolation:** every chat and saved place belongs to one account; other users' items return "not found".
-- **What leaves your server:** your question and the retrieved passages go to Gemini (unless in demo mode); coordinates go to Open-Meteo for weather and to a free reverse-geocoding service (BigDataCloud) only to name the place. The browser's location is cached in that browser and stored on the server only if you save a place. No analytics or ad trackers.
+- **What leaves your server:** your question and the retrieved passages go to Gemini (unless in demo mode). For the dashboard, your browser asks Open-Meteo for weather directly (so Open-Meteo sees your own IP address and a position rounded to about 1 km), with the server as a backup; the server also asks Open-Meteo for the chat's live readings and a free reverse-geocoding service (BigDataCloud) to name a place, in both cases using rounded coordinates. The browser's location is cached in that browser and stored on the server only if you save a place. No analytics or ad trackers.
 
 ---
 
@@ -529,6 +529,7 @@ Tests that need a database skip themselves if none is available. External servic
 - The rate limiter is per process, so it is exact only for a single instance.
 - Uploads accept plain text and Markdown only (no PDF parsing).
 - On free hosting, the first request after a quiet period can take about a minute.
+- Open-Meteo's free tier limits requests per IP address. Shared cloud servers can hit that limit (HTTP 429), so the dashboard fetches weather from each visitor's browser, and the server caches results, rounds coordinates and serves a recent reading if a refresh fails. The chat's live readings still come from the server and can be briefly unavailable if Open-Meteo is refusing it.
 - Tested on macOS; Linux and Windows (WSL) instructions are untested.
 
 ---
