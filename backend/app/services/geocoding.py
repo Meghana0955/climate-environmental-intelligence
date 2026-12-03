@@ -112,6 +112,53 @@ def geocode_city(city_name: str) -> Optional[dict]:
         return {"error": f"Geocoding failed: {exc}"}
 
 
+REVERSE_GEOCODING_API_URL = "https://api.bigdatacloud.net/data/reverse-geocode-client"
+
+
+def reverse_geocode(latitude: float, longitude: float) -> dict:
+    """
+    Turn coordinates into a place name (used for "your current location").
+
+    Open-Meteo has no reverse geocoding, so this uses BigDataCloud's free,
+    keyless client endpoint. It receives only the coordinates, sent from this
+    server (not the visitor's browser), and nothing is stored.
+
+    Returns {name, country, display_name, latitude, longitude}. If the lookup
+    fails, the name falls back to "Your location" so weather still works.
+    """
+    fallback = {
+        "name": "Your location",
+        "country": "",
+        "display_name": "Your location",
+        "latitude": latitude,
+        "longitude": longitude,
+    }
+    try:
+        response = requests.get(
+            REVERSE_GEOCODING_API_URL,
+            params={"latitude": latitude, "longitude": longitude, "localityLanguage": "en"},
+            timeout=REQUEST_TIMEOUT,
+        )
+        response.raise_for_status()
+        data = response.json()
+    except (requests.exceptions.RequestException, ValueError):
+        return fallback
+
+    name = data.get("city") or data.get("locality") or data.get("principalSubdivision")
+    if not name:
+        return fallback
+    country = data.get("countryName", "")
+    region = data.get("principalSubdivision", "")
+    parts = [name] + ([region] if region and region != name else []) + ([country] if country else [])
+    return {
+        "name": name,
+        "country": country,
+        "display_name": ", ".join(parts),
+        "latitude": latitude,
+        "longitude": longitude,
+    }
+
+
 def is_valid_coordinates(latitude: float, longitude: float) -> bool:
     """
     Validate that a latitude/longitude pair is within legal range.
