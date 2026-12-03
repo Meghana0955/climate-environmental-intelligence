@@ -6,12 +6,12 @@ const rows = [
   { label: "In the top 5", vector: 97.0, hybrid: 97.0 },
 ];
 
-function Bar({ value, tone }: { value: number; tone: "muted" | "primary" }) {
+function Bar({ value, tone }: { value: number; tone: "sky" | "primary" }) {
   return (
     <div className="flex items-center gap-3">
       <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-line/70">
         <div
-          className={`bar-fill h-full rounded-full ${tone === "primary" ? "bg-primary" : "bg-muted/60"}`}
+          className={`bar-fill h-full rounded-full ${tone === "primary" ? "bg-primary" : "bg-accent"}`}
           style={{ ["--w" as string]: `${value}%` }}
         />
       </div>
@@ -40,16 +40,16 @@ export function Evidence() {
           </Reveal>
         </div>
 
-        <Reveal className="glass p-6 sm:p-8">
+        <Reveal className="panel p-6 sm:p-8">
           <div className="mb-6 flex flex-wrap gap-5 text-sm">
-            <span className="flex items-center gap-2"><i className="size-3 rounded-full bg-muted/60" />Meaning only</span>
+            <span className="flex items-center gap-2"><i className="size-3 rounded-full bg-accent" />Meaning only</span>
             <span className="flex items-center gap-2"><i className="size-3 rounded-full bg-primary" />Meaning + keywords</span>
           </div>
           <div className="space-y-7">
             {rows.map((r) => (
               <div key={r.label}>
                 <p className="mb-2 font-medium">{r.label}</p>
-                <div className="space-y-2"><Bar value={r.vector} tone="muted" /><Bar value={r.hybrid} tone="primary" /></div>
+                <div className="space-y-2"><Bar value={r.vector} tone="sky" /><Bar value={r.hybrid} tone="primary" /></div>
               </div>
             ))}
           </div>
