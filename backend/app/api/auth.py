@@ -2,13 +2,14 @@
 
 from typing import Optional
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.config import get_settings
+from app.core.rate_limit import client_ip, enforce
 from app.core.security import ACCESS, REFRESH, create_token, decode_token, hash_password, verify_password
 from app.db.session import get_db
 from app.models.user import User
@@ -33,7 +34,8 @@ def _set_session_cookies(response: Response, user_id: int) -> None:
 
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
-def register(body: RegisterRequest, response: Response, db: Session = Depends(get_db)):
+def register(body: RegisterRequest, request: Request, response: Response, db: Session = Depends(get_db)):
+    enforce(f"register:{client_ip(request)}", 10, 3600)
     user = User(email=body.email.lower(), name=body.name.strip(), password_hash=hash_password(body.password))
     db.add(user)
     try:
@@ -46,7 +48,10 @@ def register(body: RegisterRequest, response: Response, db: Session = Depends(ge
 
 
 @router.post("/login", response_model=UserOut)
-def login(body: LoginRequest, response: Response, db: Session = Depends(get_db)):
+def login(body: LoginRequest, request: Request, response: Response, db: Session = Depends(get_db)):
+    # Per account (stops guessing one password list) and per IP (stops spraying many accounts).
+    enforce(f"login:{body.email.lower()}", 8, 60)
+    enforce(f"login-ip:{client_ip(request)}", 30, 60)
     user = db.scalar(select(User).where(User.email == body.email.lower()))
     ok = verify_password(body.password, user.password_hash if user else _DUMMY_HASH)
     if not user or not ok:
@@ -56,7 +61,8 @@ def login(body: LoginRequest, response: Response, db: Session = Depends(get_db))
 
 
 @router.post("/google", response_model=UserOut)
-def google_login(body: GoogleLoginRequest, response: Response, db: Session = Depends(get_db)):
+def google_login(body: GoogleLoginRequest, request: Request, response: Response, db: Session = Depends(get_db)):
+    enforce(f"google:{client_ip(request)}", 30, 3600)
     try:
         claims = verify_google_credential(body.credential)
     except GoogleAuthError as exc:
