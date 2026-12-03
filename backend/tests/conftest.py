@@ -25,6 +25,9 @@ def test_engine():
     try:
         with engine.begin() as conn:
             conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+        # Rebuild from the models every session so the test schema cannot drift
+        # (create_all alone never alters tables that already exist).
+        Base.metadata.drop_all(engine)
         Base.metadata.create_all(engine)
     except Exception:
         pytest.skip("test database not available")
