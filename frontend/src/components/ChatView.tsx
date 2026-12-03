@@ -86,7 +86,7 @@ export function ChatView() {
   useEffect(() => () => abortRef.current?.controller.abort(), []);
 
   const patchLast = (fn: (t: Turn) => Turn) =>
-    setTurns((ts) => ts.map((t, i) => (i === ts.length - 1 ? fn(t) : t)));
+    setTurns((ts) => ts.map((t, i) => (i === ts.length - 1 && t.role === "assistant" ? fn(t) : t)));
 
   const send = useCallback(async (text: string) => {
     const question = text.trim();
@@ -99,8 +99,7 @@ export function ChatView() {
       if (chatId === null) {
         const chat = await api<Chat>("/api/chats", { method: "POST", json: {} });
         chatId = chat.id;
-        setOwnedChat(chat.id);
-        setTrackedRoute(chat.id);
+        setOwnedChat(chat.id); // tells the route-change logic not to wipe or reload this chat
         window.history.replaceState(null, "", `/chat/${chat.id}`);
       }
     } catch {
