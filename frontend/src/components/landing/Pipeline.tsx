@@ -28,13 +28,13 @@ const steps = [
     tech: "best cosine similarity < 0.30 → refuse, no model call",
   },
   {
-    icon: CloudSun, title: "Live readings are added, if you pick a place",
-    body: "With a location selected, today’s temperature, wind, humidity and air quality are fetched and attached, clearly labelled as live measurements rather than library facts.",
+    icon: CloudSun, title: "Live readings are added for the place you mean",
+    body: "If your question names a place (“is the air safe in Lincoln today?”), that place is looked up; otherwise your selected or current location is used. Today’s temperature, wind, humidity and air quality are fetched and attached, clearly labelled as live measurements rather than library facts.",
     tech: "Open-Meteo forecast + air-quality APIs · no key required",
   },
   {
-    icon: Sparkles, title: "The model answers under strict rules",
-    body: "The passages, live data and your question go to Google Gemini with instructions to use only the supplied context, to say so when it is insufficient, to keep live data separate, and to cite file names.",
+    icon: Sparkles, title: "The model answers plainly, from your sources",
+    body: "The passages, live readings and your question go to Google Gemini, with an air-quality guide and instructions to answer directly first (for example, yes, no or it depends), explain why in plain language, use only what was supplied, say which place the readings are for, and cite file names.",
     tech: "Gemini Flash · Interactions API · nothing stored by Google · up to 2,048 tokens · free tier",
   },
   {

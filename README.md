@@ -184,8 +184,8 @@ Browser ──► Next.js (App Router, TypeScript, Tailwind)
 3. **Search twice.** Meaning search (pgvector cosine distance, HNSW index) and keyword search (Postgres full-text, GIN index), top 20 each.
 4. **Merge.** Weighted reciprocal rank fusion: `score = weight / (60 + rank)`, keyword weight 0.5. Keep the best 5 passages (about 600 characters each, 100 overlap).
 5. **Decide.** If the best passage's cosine similarity is below 0.30, refuse and stop: no model call.
-6. **Add live data (optional).** Current weather and air quality for the chosen place are attached and labelled live.
-7. **Generate.** Gemini Flash (via Google's Interactions API, `store=false`, low thinking level, up to 2,048 tokens) is told, in a system instruction, to use only the context, say when it is insufficient, keep live data separate, and cite files.
+6. **Add live data (optional).** If the question names a place ("... in Lincoln today?"), that place is geocoded; otherwise the selected or current location is used. Its current weather and air quality are attached, labelled live, together with a short air-quality guide.
+7. **Generate.** Gemini Flash (via Google's Interactions API, `store=false`, low thinking level, up to 2,048 tokens) receives the rules as a system instruction: answer directly first (yes, no or it depends), explain why in plain language using only the supplied passages and live readings, say which place the readings are for, never invent facts, and cite file names. If the main model is busy, a fallback model is tried.
 8. **Stream and save.** Words stream back as server-sent events; the answer and its sources are stored together.
 
 ---
