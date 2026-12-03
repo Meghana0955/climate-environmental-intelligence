@@ -126,7 +126,8 @@ def send_message(
         }
         for c in chunks
     ]
-    in_scope = bool(chunks) and chunks[0]["similarity_score"] >= get_settings().min_similarity
+    # Best cosine similarity among the results (hybrid ordering is by fused rank).
+    in_scope = bool(chunks) and max(c["similarity_score"] for c in chunks) >= get_settings().min_similarity
     context = format_context_for_llm(chunks)
     live_data = _live_data_text(body.location) if in_scope else None
     bind = db.get_bind()
