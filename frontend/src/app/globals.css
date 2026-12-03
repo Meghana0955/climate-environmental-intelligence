@@ -268,3 +268,16 @@ html.js .text-reveal.is-visible .word {
   .aurora span, .glass-sheen::after { animation: none; }
   .word-in, .rise { animation: none; }
 }
+
+/* Slow rotation for the contour motif; progress bars that fill when revealed. */
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+.contours-spin { animation: spin-slow 180s linear infinite; }
+html.js .bar-fill { width: 0; transition: width 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s; }
+html.js .is-visible .bar-fill { width: var(--w); }
+html:not(.js) .bar-fill { width: var(--w); }
+@media (prefers-reduced-motion: reduce) {
+  .contours-spin { animation: none; }
+  html.js .bar-fill { width: var(--w) !important; transition: none; }
+}
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
