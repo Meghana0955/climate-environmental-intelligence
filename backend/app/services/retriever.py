@@ -15,7 +15,7 @@ from app.models.knowledge import Chunk, Document
 from app.services.embeddings import embed_query
 
 
-def retrieve_relevant_documents(db: Session, query: str, top_k: int = 5) -> List[Dict]:
+def retrieve_relevant_documents(db: Session, query: str, top_k: int = 5, mode: str = "vector") -> List[Dict]:
     """
     Return the top_k chunks closest to the query by cosine similarity.
 
@@ -27,6 +27,8 @@ def retrieve_relevant_documents(db: Session, query: str, top_k: int = 5) -> List
     """
     if not query or not query.strip():
         raise ValueError("Query cannot be empty.")
+    if mode != "vector":
+        raise NotImplementedError(f"Unknown retrieval mode: {mode}")
 
     query_vec = embed_query(query).tolist()
     distance = Chunk.embedding.cosine_distance(query_vec)
