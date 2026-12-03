@@ -204,7 +204,7 @@ export function ChatView() {
                 {[...contextual.map((q) => ({ q, live: true })), ...SUGGESTIONS.map((q) => ({ q, live: false }))].slice(0, 6).map((item, i) => (
                   <li key={item.q} className="rise" style={{ ["--d" as string]: `${240 + i * 70}ms` }}>
                     <button type="button" onClick={() => void send(item.q)}
-                      className="glass group h-full w-full !rounded-2xl p-4 text-left transition hover:-translate-y-0.5 hover:border-primary">
+                      className="panel group h-full w-full !rounded-2xl p-4 text-left transition hover:-translate-y-0.5 hover:border-primary">
                       {item.live && <span className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-primary"><MapPin size={12} aria-hidden /> Uses live readings</span>}
                       <span className="font-display text-[1.05rem] leading-snug group-hover:text-primary">{item.q}</span>
                     </button>
@@ -217,7 +217,7 @@ export function ChatView() {
           <ol className="flex flex-col gap-8" aria-live="polite">
             {turns.map((t) =>
               t.role === "user" ? (
-                <li key={t.key} className="rise max-w-[85%] self-end rounded-2xl rounded-br-sm bg-sand px-4 py-2.5">
+                <li key={t.key} className="rise max-w-[85%] self-end rounded-2xl rounded-br-sm bg-tint px-4 py-2.5">
                   {t.content}
                 </li>
               ) : (
@@ -248,7 +248,7 @@ export function ChatView() {
           onSubmit={(e) => { e.preventDefault(); void send(input); }}
           className="sticky bottom-0 -mx-4 bg-gradient-to-t from-bg via-bg/95 to-transparent px-4 pb-4 pt-6 sm:-mx-6 sm:px-6"
         >
-          <div className="glass flex items-end gap-2 !rounded-2xl p-2 focus-within:border-primary">
+          <div className="panel flex items-end gap-2 !rounded-2xl p-2 focus-within:border-primary">
             <label htmlFor="q" className="sr-only">Your question</label>
             <textarea
               id="q" rows={1} value={input} maxLength={2000}
@@ -272,7 +272,7 @@ export function ChatView() {
             <MapPin size={14} aria-hidden />
             <label htmlFor="live">Live readings:</label>
             <select id="live" value={liveKey} onChange={(e) => setLiveOverride(e.target.value)}
-              className="max-w-[60%] rounded-md border border-line bg-surface/80 px-2 py-1 text-ink">
+              className="max-w-[60%] rounded-md border border-line bg-surface px-2 py-1 text-ink">
               <option value="">None</option>
               {places.map((p) => (
                 <option key={placeKey(p)} value={placeKey(p)}>{p.name}{p.country ? `, ${p.country}` : ""}</option>

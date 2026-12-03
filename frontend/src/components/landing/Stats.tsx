@@ -9,7 +9,7 @@ const stats = [
 
 export function Stats() {
   return (
-    <section aria-label="At a glance" className="border-y border-line bg-surface/50">
+    <section aria-label="At a glance" className="border-y border-line bg-surface">
       <div className="mx-auto grid max-w-6xl grid-cols-2 gap-y-8 px-5 py-10 sm:px-8 lg:grid-cols-4">
         {stats.map((s, i) => (
           <Reveal key={s.label} delay={i * 90} className="border-l border-line pl-5">

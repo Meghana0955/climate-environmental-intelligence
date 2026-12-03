@@ -69,7 +69,7 @@ export function AdminView() {
         <label className="flex-1 text-sm font-medium">
           File (.txt or .md, up to 200 KB)
           <input ref={fileRef} type="file" accept=".txt,.md,text/plain,text/markdown"
-            className="mt-1.5 block w-full rounded-md border border-line bg-surface px-3 py-2 text-sm file:mr-3 file:rounded file:border-0 file:bg-sand file:px-3 file:py-1 file:text-ink" />
+            className="mt-1.5 block w-full rounded-md border border-line bg-surface px-3 py-2 text-sm file:mr-3 file:rounded file:border-0 file:bg-tint file:px-3 file:py-1 file:text-ink" />
         </label>
         <label className="text-sm font-medium sm:w-48">
           Category (optional)

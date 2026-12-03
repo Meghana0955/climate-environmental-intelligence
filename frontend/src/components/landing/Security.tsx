@@ -18,7 +18,7 @@ export function Security() {
       <div className="mt-12 grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((it, i) => (
           <Reveal key={it.title} delay={(i % 3) * 100} className="flex gap-4">
-            <span className="mt-1 flex size-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface/70 text-primary" aria-hidden="true"><it.icon size={19} /></span>
+            <span className="mt-1 flex size-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-primary" aria-hidden="true"><it.icon size={19} /></span>
             <div>
               <h3 className="text-xl">{it.title}</h3>
               <p className="mt-1.5 text-[0.95rem] text-muted">{it.body}</p>

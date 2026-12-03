@@ -12,14 +12,14 @@ const shown = ["Temperature and feels-like", "Humidity, wind, pressure", "UV ind
 
 export function LiveData() {
   return (
-    <section id="live" className="relative isolate scroll-mt-20 overflow-hidden border-y border-line bg-sand/30 py-24">
+    <section id="live" className="relative isolate scroll-mt-20 overflow-hidden border-y border-line bg-tint/30 py-24">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <Reveal><p className="mb-3 text-sm font-medium uppercase tracking-[0.14em] text-accent-text">Live data</p></Reveal>
         <TextReveal as="h2" className="max-w-3xl text-[2.25rem] sm:text-5xl" text="Today’s weather where you are, fetched the moment you look." />
 
         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {flow.map((f, i) => (
-            <Reveal key={f.title} delay={i * 110} className="glass p-6">
+            <Reveal key={f.title} delay={i * 110} className="panel p-6">
               <span className="mb-4 flex size-10 items-center justify-center rounded-xl bg-primary/15 text-primary" aria-hidden="true"><f.icon size={19} /></span>
               <p className="num text-xs text-muted">{i + 1}</p>
               <h3 className="mt-1 text-xl">{f.title}</h3>
@@ -30,7 +30,7 @@ export function LiveData() {
 
         <Reveal className="mt-10 flex flex-wrap items-center gap-2.5">
           <span className="mr-1 text-sm font-medium">What you see:</span>
-          {shown.map((s) => <span key={s} className="rounded-full border border-line bg-surface/70 px-3.5 py-1.5 text-sm">{s}</span>)}
+          {shown.map((s) => <span key={s} className="rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm">{s}</span>)}
         </Reveal>
       </div>
     </section>

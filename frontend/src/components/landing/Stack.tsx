@@ -11,7 +11,7 @@ const stack = [
 
 export function Stack() {
   return (
-    <section className="border-y border-line bg-surface/50 py-24">
+    <section className="border-y border-line bg-surface py-24">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <Reveal><p className="mb-3 text-sm font-medium uppercase tracking-[0.14em] text-accent-text">Under the hood</p></Reveal>
         <TextReveal as="h2" className="max-w-3xl text-[2.25rem] sm:text-5xl" text="The pieces, and why each one is there." />

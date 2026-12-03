@@ -27,7 +27,7 @@ export function Guidance({ tips, place, pm25 }: { tips: Tip[]; place: string; pm
               const L = LEVEL[t.level];
               const Icon = ICON[t.id] ?? Info;
               return (
-                <Reveal as="li" key={t.id} delay={i * 80} className="flex gap-4 rounded-2xl border border-line bg-surface/60 p-4">
+                <Reveal as="li" key={t.id} delay={i * 80} className="flex gap-4 rounded-2xl border border-line bg-surface p-4">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-primary" aria-hidden="true"><Icon size={18} /></span>
                   <div>
                     <p className="flex flex-wrap items-center gap-2 font-semibold">
@@ -44,14 +44,14 @@ export function Guidance({ tips, place, pm25 }: { tips: Tip[]; place: string; pm
         <p className="mt-3 text-xs text-muted">General guidance based on current readings, not medical advice.</p>
       </div>
 
-      <Reveal className="glass p-5 !rounded-2xl">
+      <Reveal className="panel p-5 !rounded-2xl">
         <p className="flex items-center gap-2 font-semibold"><Sparkles size={16} className="text-primary" aria-hidden /> Ask the assistant</p>
         <p className="mt-1 text-sm text-muted">Answers use the library plus these live readings.</p>
         <ul className="mt-4 space-y-2">
           {asks.map((q) => (
             <li key={q}>
               <Link href={`/chat?q=${encodeURIComponent(q)}`}
-                className="block rounded-xl border border-line bg-surface/70 px-3.5 py-2.5 text-[0.95rem] transition hover:-translate-y-0.5 hover:border-primary">
+                className="block rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[0.95rem] transition hover:-translate-y-0.5 hover:border-primary">
                 {q}
               </Link>
             </li>

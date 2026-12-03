@@ -12,7 +12,7 @@ export function Hero() {
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-14 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:pt-24">
         <div>
           <Reveal>
-            <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-line bg-surface/60 px-3.5 py-1.5 text-[0.8125rem] font-medium text-accent-text backdrop-blur">
+            <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-line bg-tint px-3.5 py-1.5 text-[0.8125rem] font-medium text-accent-text">
               <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" /> Retrieval-augmented AI for climate and air quality
             </p>
           </Reveal>

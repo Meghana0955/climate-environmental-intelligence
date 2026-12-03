@@ -26,7 +26,7 @@ export function LocationChip({ onNavigate }: { onNavigate?: () => void }) {
   if (!active) {
     return (
       <button type="button" onClick={locate} disabled={locating}
-        className="glass flex w-full items-center gap-2.5 !rounded-xl px-3.5 py-3 text-left text-sm transition hover:border-primary">
+        className="panel flex w-full items-center gap-2.5 !rounded-xl px-3.5 py-3 text-left text-sm transition hover:border-primary">
         {locating ? <Loader2 size={16} className="animate-spin text-primary" aria-hidden /> : <Locate size={16} className="text-primary" aria-hidden />}
         <span>{locating ? "Finding you…" : "Show weather for my location"}</span>
       </button>
@@ -35,7 +35,7 @@ export function LocationChip({ onNavigate }: { onNavigate?: () => void }) {
 
   const w = reading?.key === key ? reading.w : null;
   return (
-    <Link href="/dashboard" onClick={onNavigate} className="glass block !rounded-xl px-3.5 py-3 transition hover:border-primary"
+    <Link href="/dashboard" onClick={onNavigate} className="panel block !rounded-xl px-3.5 py-3 transition hover:border-primary"
       aria-label={`Conditions in ${active.name}${w ? `: ${Math.round(w.temperature_2m)} degrees, ${w.weather_description}` : ""}`}>
       <span className="flex items-center gap-1.5 truncate text-xs text-muted">
         {active.isCurrent && <Locate size={12} aria-hidden className="shrink-0 text-primary" />}

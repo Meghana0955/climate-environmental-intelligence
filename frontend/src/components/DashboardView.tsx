@@ -110,7 +110,7 @@ export function DashboardView() {
           <form onSubmit={search} className="flex min-w-0 flex-1 gap-2 sm:max-w-md">
             <label htmlFor="city" className="sr-only">Search a city</label>
             <input id="city" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search a city, e.g. Bengaluru"
-              className="min-w-0 flex-1 rounded-xl border border-white/60 bg-white/55 px-4 py-3 backdrop-blur placeholder:text-muted/70 focus:border-primary dark:border-white/10 dark:bg-white/5" />
+              className="min-w-0 flex-1 rounded-xl border border-line bg-white px-4 py-3 placeholder:text-muted/70 focus:border-primary" />
             <button type="submit" disabled={searching} className="btn btn-primary px-4" aria-label="Search">
               {searching ? <Loader2 size={17} className="animate-spin" aria-hidden /> : <Search size={17} aria-hidden />}
             </button>

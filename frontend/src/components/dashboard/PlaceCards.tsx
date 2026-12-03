@@ -30,7 +30,7 @@ function PlaceCard({ place, active, onPick }: { place: SavedLocation; active: bo
   return (
     <li>
       <button type="button" onClick={onPick} aria-pressed={active}
-        className={`glass w-full !rounded-2xl p-4 text-left transition hover:-translate-y-0.5 ${active ? "!border-primary" : ""}`}>
+        className={`panel w-full !rounded-2xl p-4 text-left transition hover:-translate-y-0.5 ${active ? "!border-primary" : ""}`}>
         <p className="flex items-center gap-1.5 text-sm font-medium"><MapPin size={14} className="text-primary" aria-hidden /> <span className="truncate">{place.name}</span></p>
         {snap === null ? (
           <div className="mt-3 space-y-2" aria-label="Loading"><div className="shimmer h-7 w-16 rounded" /><div className="shimmer h-3 w-24 rounded" /></div>

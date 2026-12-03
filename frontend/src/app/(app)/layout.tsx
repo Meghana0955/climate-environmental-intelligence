@@ -38,7 +38,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex items-center gap-3 border-b border-line px-4 py-3 md:hidden">
-            <button aria-label="Open menu" onClick={() => setOpen(true)} className="flex size-10 items-center justify-center rounded-md hover:bg-sand/60">
+            <button aria-label="Open menu" onClick={() => setOpen(true)} className="flex size-10 items-center justify-center rounded-md hover:bg-tint/60">
               <Menu size={20} aria-hidden />
             </button>
             <span className="font-display text-lg font-semibold">Climate Almanac</span>

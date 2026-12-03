@@ -72,12 +72,12 @@ export function HeroDemo() {
 
   const answerWords = ANSWER.split(" ");
   return (
-    <div ref={ref} className="glass glass-sheen w-full max-w-lg p-5 sm:p-6" role="img"
+    <div ref={ref} className="panel w-full max-w-lg p-5 sm:p-6" role="img"
       aria-label="Animated example: the question 'How dangerous is PM2.5?' is answered with a cited passage from the library.">
       <div className="mb-4 flex items-center justify-between text-xs text-muted">
         <span className="flex items-center gap-2">
           <span className="flex gap-1.5" aria-hidden="true">
-            <i className="size-2.5 rounded-full bg-accent/80" /><i className="size-2.5 rounded-full bg-sand" /><i className="size-2.5 rounded-full bg-primary/60" />
+            <i className="size-2.5 rounded-full bg-accent/80" /><i className="size-2.5 rounded-full bg-tint" /><i className="size-2.5 rounded-full bg-primary/60" />
           </span>
           Example, replayed from a real question
         </span>
@@ -86,7 +86,7 @@ export function HeroDemo() {
         </button>
       </div>
 
-      <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-sand px-4 py-2.5 text-ink" style={{ minHeight: "2.75rem" }}>
+      <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-tint px-4 py-2.5 text-ink" style={{ minHeight: "2.75rem" }}>
         {typed}
         {phase === "typing" && <span className="streaming-caret" />}
       </div>

@@ -68,7 +68,7 @@ export function Pipeline() {
               <p className="num text-sm text-muted">Step {i + 1}</p>
               <h3 className="mt-1 text-2xl">{s.title}</h3>
               <p className="mt-2 text-muted">{s.body}</p>
-              <p className="mt-3 rounded-lg border border-line bg-surface/70 px-3 py-2 font-mono text-[0.78rem] leading-relaxed text-ink/80">{s.tech}</p>
+              <p className="mt-3 rounded-lg border border-line bg-surface px-3 py-2 font-mono text-[0.78rem] leading-relaxed text-ink/80">{s.tech}</p>
             </Reveal>
           ))}
         </ol>

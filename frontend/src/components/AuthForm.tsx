@@ -11,7 +11,7 @@ import { GoogleButton } from "./GoogleButton";
 import { Wordmark } from "./Wordmark";
 
 const field =
-  "w-full rounded-xl border border-white/50 bg-white/45 py-3 pl-11 pr-4 text-ink placeholder:text-muted/70 shadow-inner shadow-white/30 backdrop-blur-sm transition focus:border-primary focus:bg-white/70 dark:border-white/10 dark:bg-white/5 dark:shadow-none dark:focus:bg-white/10";
+  "w-full rounded-xl border border-line bg-white py-3 pl-11 pr-4 text-ink placeholder:text-muted/70 transition focus:border-primary";
 
 const perks = [
   { icon: MessageSquareText, title: "Answers with receipts", body: "Every reply lists the passages it was built from." },
@@ -77,14 +77,14 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           <ul className="mt-10 space-y-5">
             {perks.map((p, i) => (
               <li key={p.title} className="rise flex gap-4" style={{ ["--d" as string]: `${260 + i * 130}ms` }}>
-                <span className="glass flex size-11 shrink-0 items-center justify-center !rounded-xl text-primary" aria-hidden="true"><p.icon size={19} /></span>
+                <span className="panel flex size-11 shrink-0 items-center justify-center !rounded-xl text-primary" aria-hidden="true"><p.icon size={19} /></span>
                 <div><p className="font-semibold">{p.title}</p><p className="text-muted">{p.body}</p></div>
               </li>
             ))}
           </ul>
         </div>
 
-        <div className="rise glass glass-sheen mx-auto w-full max-w-md p-7 sm:p-9" style={{ ["--d" as string]: "100ms" }}>
+        <div className="rise panel mx-auto w-full max-w-md p-7 sm:p-9" style={{ ["--d" as string]: "100ms" }}>
           <h2 className="text-[1.9rem] lg:hidden">{isRegister ? "Create your account" : "Welcome back"}</h2>
           <h2 className="hidden text-[1.9rem] lg:block">{isRegister ? "Create your account" : "Sign in"}</h2>
           <p className="mt-1.5 text-muted">

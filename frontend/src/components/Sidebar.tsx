@@ -8,7 +8,7 @@ import { useWorkspace } from "@/lib/workspace";
 import { LocationChip } from "./LocationChip";
 import { Wordmark } from "./Wordmark";
 
-const navLink = "flex items-center gap-2.5 rounded-md px-3 py-2 text-[0.9375rem] hover:bg-sand/60";
+const navLink = "flex items-center gap-2.5 rounded-md px-3 py-2 text-[0.9375rem] hover:bg-tint/60";
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
@@ -29,16 +29,16 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
       <nav className="flex flex-col gap-1" aria-label="Main">
         <Link href="/chat" onClick={onNavigate} aria-current={pathname === "/chat" ? "page" : undefined}
-          className={`${navLink} ${pathname === "/chat" ? "bg-sand/70 font-medium" : ""}`}>
+          className={`${navLink} ${pathname === "/chat" ? "bg-tint/70 font-medium" : ""}`}>
           <Plus size={17} aria-hidden /> New chat
         </Link>
         <Link href="/dashboard" onClick={onNavigate} aria-current={pathname === "/dashboard" ? "page" : undefined}
-          className={`${navLink} ${pathname === "/dashboard" ? "bg-sand/70 font-medium" : ""}`}>
+          className={`${navLink} ${pathname === "/dashboard" ? "bg-tint/70 font-medium" : ""}`}>
           <Cloud size={17} aria-hidden /> Live conditions
         </Link>
         {user?.role === "admin" && (
           <Link href="/admin" onClick={onNavigate} aria-current={pathname === "/admin" ? "page" : undefined}
-            className={`${navLink} ${pathname === "/admin" ? "bg-sand/70 font-medium" : ""}`}>
+            className={`${navLink} ${pathname === "/admin" ? "bg-tint/70 font-medium" : ""}`}>
             <BookOpen size={17} aria-hidden /> Library
           </Link>
         )}
@@ -56,7 +56,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
               <li key={c.id} className="group relative">
                 <Link href={`/chat/${c.id}`} onClick={onNavigate}
                   aria-current={String(c.id) === activeChat ? "page" : undefined}
-                  className={`${navLink} pr-9 ${String(c.id) === activeChat ? "bg-sand/70 font-medium" : ""}`}>
+                  className={`${navLink} pr-9 ${String(c.id) === activeChat ? "bg-tint/70 font-medium" : ""}`}>
                   <MessageSquare size={15} aria-hidden className="shrink-0 text-muted" />
                   <span className="truncate">{c.title}</span>
                 </Link>

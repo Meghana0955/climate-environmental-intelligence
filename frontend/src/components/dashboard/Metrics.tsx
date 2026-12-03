@@ -20,7 +20,7 @@ export function Metrics({ w }: { w: CurrentWeather }) {
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
       {tiles.map((t, i) => (
-        <Reveal as="li" key={t.label} delay={i * 60} className="glass p-4 !rounded-2xl">
+        <Reveal as="li" key={t.label} delay={i * 60} className="panel p-4 !rounded-2xl">
           <t.icon size={18} aria-hidden className="text-primary transition-transform duration-700" style={"iconStyle" in t ? t.iconStyle : undefined} />
           <p className="mt-3 text-sm text-muted">{t.label}</p>
           <p className="num whitespace-nowrap font-display text-2xl">{t.value}{"unit" in t && t.unit ? <span className="ml-1 font-sans text-xs text-muted">{t.unit}</span> : null}</p>
