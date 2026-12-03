@@ -20,6 +20,12 @@ weather and air quality for any city.
 - **Live conditions.** Search any city for current weather and air quality, 24-hour
   charts, and a PM2.5 band against WHO guideline values. Save places and add their
   live readings to a question.
+- **Hybrid retrieval.** Vector search (meaning) is combined with Postgres full-text
+  search (exact terms, names, numbers) using weighted reciprocal rank fusion.
+- **Rate limiting.** Login is throttled per account and per IP; chat messages are
+  capped per user to protect the shared LLM quota.
+- **Admin library.** Admins upload `.txt`/`.md` files that are chunked, embedded and
+  searchable immediately (`python -m scripts.make_admin you@example.com` grants the role).
 - **Works without an LLM key.** Retrieval and sources still work; the app explains
   how to enable AI-written answers.
 
@@ -74,21 +80,39 @@ Optional keys (both free):
 ## Tests
 
 ```bash
-cd backend && pytest        # 27 tests; DB tests use a separate `climate_test` database
+cd backend && pytest        # 47 tests; DB tests use a separate `climate_test` database
 cd frontend && npm run lint && npx tsc --noEmit && npm run build
 ```
+
+## Retrieval evaluation
+
+`python -m scripts.eval_retrieval --mode vector|hybrid` scores retrieval on 33 labelled
+questions (`backend/eval/retrieval_eval.json`). Each question has a phrase that must
+appear in a retrieved passage; the script checks every phrase exists in the corpus.
+
+| Mode | hit-rate@1 | hit-rate@3 | hit-rate@5 | MRR |
+|---|---|---|---|---|
+| Vector only | 69.7% | 90.9% | 97.0% | 0.818 |
+| Hybrid (keyword weight 0.5) | 75.8% | 93.9% | 97.0% | 0.851 |
+
+Read this with care: the set is small (one question is ~3 points), and the keyword
+weight was chosen by comparing 1.0 vs 0.5 on this same set, so the gain is indicative,
+not proven. An unweighted hybrid scored the same as vector at rank 1 (69.7%), which is
+why the weighting exists. The remaining misses at rank 5 are different questions in
+each mode.
 
 ## Project structure
 
 ```
 backend/
-  app/api/        routes: auth, chats (SSE), locations, search, weather
-  app/core/       settings (pydantic-settings), password hashing + JWT
+  app/api/        routes: auth, chats (SSE), locations, search, weather, admin
+  app/core/       settings, password hashing + JWT, rate limiter
   app/db/         engine, session dependency
   app/models/     SQLAlchemy models (users, chats, messages, locations, documents, chunks)
-  app/services/   embeddings, retriever, LLM, Open-Meteo clients, Google token check
-  alembic/        migrations (0001 pgvector tables, 0002 users, 0003 chat + locations)
-  scripts/        ingest.py — loads data/*.txt into Postgres
+  app/services/   embeddings, retriever (hybrid), ingestion, LLM, Open-Meteo, Google token check
+  alembic/        migrations (pgvector tables, users, chat + locations, full-text column)
+  scripts/        ingest, make_admin, eval_retrieval
+  eval/           labelled questions for retrieval evaluation
   tests/
 frontend/
   src/app/        landing, (auth) login/register, (app) chat + dashboard
@@ -120,21 +144,26 @@ data/             knowledge base (.txt)
 - **Strict grounding plus a similarity threshold.** The prompt restricts answers to
   retrieved context, and low-similarity questions skip the model entirely. This trades
   breadth for trust.
+- **Weighted rank fusion, not score mixing.** Cosine similarity and Postgres text
+  rank are on different scales, so only ranks are combined. Postgres ranking has no
+  inverse-document-frequency term, which is why keyword hits are down-weighted.
+- **Hand-rolled in-memory rate limiter.** Small and easy to test; exact for one
+  instance. With several instances the store would move to Redis (same interface).
 - **SSE over WebSockets.** Answers flow one way; server-sent events are simpler and
   work through standard proxies.
 
 ## Limitations
 
 - The library is small (7 documents, ~60 chunks), so coverage is narrow by design.
-- Retrieval is vector-only so far; keyword matching is not combined with it yet.
-- No rate limiting yet, so a public deployment could exhaust a free Gemini quota.
+- The rate limiter is per process, so it is exact only for a single instance.
+- Uploads accept plain text and Markdown only (no PDF parsing).
+- Retrieval quality was measured on a small hand-written set (see above).
 - Not deployed yet; Docker files and CI are still to be added.
 
 ## Roadmap
 
-1. Hybrid retrieval (vector + full-text) with a small evaluation set and hit-rate metric.
-2. Rate limiting, admin document upload.
-3. Dockerfile, GitHub Actions CI, and deployment (Vercel, Render, Neon).
+1. Dockerfile, GitHub Actions CI, and deployment (Vercel, Render, Neon).
+2. Larger knowledge base and evaluation set; PDF uploads.
 
 ## Data sources
 
