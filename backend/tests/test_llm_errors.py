@@ -94,7 +94,7 @@ def test_interactions_request_follows_the_docs(monkeypatch):
     assert sent["model"] == "gemini-main"
     assert sent["timeout"] == 20.0
     assert sent["stream"] is True and sent["store"] is False          # stateless, nothing kept server-side
-    assert "ONLY the provided knowledge-base context" in sent["system_instruction"]
+    assert "ONLY the KNOWLEDGE BASE CONTEXT" in sent["system_instruction"]
     assert "ONLY" not in sent["input"]                                  # rules are not mixed into user input
     assert "What is PM2.5?" in sent["input"] and "LIVE DATA" in sent["input"] and "Chennai" in sent["input"]
     assert sent["generation_config"] == {"max_output_tokens": 2048, "thinking_level": "low"}
@@ -111,7 +111,9 @@ def test_empty_thinking_level_is_omitted(monkeypatch, _settings):
 def test_no_live_data_section_when_absent(monkeypatch):
     monkeypatch.setattr(llm.genai, "Client", _client(events=[Event("ok")]))
     run()
-    assert "LIVE DATA" not in Capture.kwargs["input"]
+    sent = Capture.kwargs["input"]
+    assert "LIVE DATA (from Open-Meteo" not in sent and "none provided" in sent
+    assert "AIR QUALITY GUIDE" not in sent
 
 
 # ── generate_content API (fallback) ──────────────────────────────────────────
@@ -123,7 +125,7 @@ def test_generate_content_path_uses_system_instruction_and_thinking_level(monkey
     sent = Capture.kwargs
     cfg = sent["config"]
     assert sent["model"] == "gemini-main"
-    assert "ONLY the provided knowledge-base context" in cfg.system_instruction
+    assert "ONLY the KNOWLEDGE BASE CONTEXT" in cfg.system_instruction
     assert cfg.max_output_tokens == 2048
     assert cfg.thinking_config.thinking_level.name == "LOW"
     assert cfg.temperature is None
@@ -316,3 +318,35 @@ def test_timeout_is_reported_when_there_is_no_fallback(monkeypatch, _settings):
     with pytest.raises(llm.LLMError) as caught:
         run()
     assert caught.value.kind == "timeout" and "gemini-main" in caught.value.message
+
+
+# ── Prompt content ───────────────────────────────────────────────────────────
+
+def test_live_readings_come_with_the_air_quality_guide(monkeypatch):
+    monkeypatch.setattr(llm.genai, "Client", _client(events=[Event("ok")]))
+    run("Is the air safe in Lincoln today?", "ctx", live="Location: Lincoln, England\nPM2.5: 12 ug/m3 (Moderate)")
+    sent = Capture.kwargs["input"]
+    assert "Location: Lincoln, England" in sent and "LIVE DATA (from Open-Meteo" in sent
+    for band in ("Good", "Moderate", "Unhealthy for Sensitive Groups", "Unhealthy", "Very Unhealthy", "Hazardous"):
+        assert band in sent
+    assert "N95" in sent and "HEPA" in sent
+
+
+def test_guide_bands_match_the_ones_the_app_reports():
+    from app.services.air_quality_api import PM25_THRESHOLDS
+
+    labels = {label for _, label in PM25_THRESHOLDS}
+    assert all(label in llm.AIR_QUALITY_GUIDE for label in labels)
+    for cutoff in (5, 15, 25, 35, 75):
+        assert any(limit == cutoff for limit, _ in PM25_THRESHOLDS)
+        assert str(cutoff) in llm.AIR_QUALITY_GUIDE
+
+
+def test_system_prompt_demands_a_direct_natural_answer():
+    prompt = llm._SYSTEM_PROMPT
+    assert "Start with a direct answer" in prompt
+    assert "Never just list the data" in prompt
+    assert "different place" in prompt                 # mismatch between question and readings
+    assert "region and country" in prompt              # ambiguous names such as Lincoln
+    assert "file name in parentheses" in prompt
+    assert "Only say you cannot help if nothing supplied is relevant" in prompt  # no reflexive refusal

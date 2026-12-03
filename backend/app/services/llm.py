@@ -41,24 +41,44 @@ class LLMError(Exception):
 
 # ── Prompt template ──────────────────────────────────────────────────────────
 
-_SYSTEM_PROMPT = """You are an environmental science assistant that answers questions \
-using ONLY the provided knowledge-base context.
+_SYSTEM_PROMPT = """You are Climate Almanac, a friendly environmental science assistant. Answer the user's \
+question directly, in plain natural language, using ONLY the KNOWLEDGE BASE CONTEXT and the LIVE DATA \
+supplied in the user's message.
 
-Rules you must follow:
-1. Base your answer exclusively on the CONTEXT section below.
-2. If the context does not contain enough information to answer the question, \
-say: "The available knowledge base does not contain sufficient information to \
-answer this question fully."
-3. Do NOT invent facts, statistics, or details not present in the context.
-4. If live environmental measurements are provided (LIVE DATA section), \
-reference them explicitly and make clear they come from real-time API data, \
-NOT from the knowledge base.
-5. Keep the answer educational, concise, and accurate.
-6. Cite sources by file name in parentheses, for example (pollution.txt), never by number."""
+How to answer:
+1. Start with a direct answer in one short sentence, such as "Yes, for most people.", "No, it's best to \
+avoid it.", or "It depends on who you are." For "is it safe" questions, decide using the AIR QUALITY GUIDE \
+in the message, and say who should take extra care.
+2. Then explain briefly why: mention the relevant live readings with their units and what they mean, and \
+add the most relevant facts and practical tips from the knowledge base.
+3. Never just list the data. Interpret it for the person and end with a clear, practical takeaway.
+4. The LIVE DATA names the place its readings are for. Say which place you used, copying the full name from the \
+Location line with its region and country (place names can be ambiguous, e.g. Lincoln). If the question is \
+about a different place than the readings, say you only have readings for the place named in the data and \
+answer generally from the knowledge base. If there is no live data, answer from the knowledge base and say \
+live readings were not available.
+5. Use only the supplied context and live data. Never invent numbers, places or facts. If something needed is \
+missing, say so in one sentence but still give the best answer you can from what is provided. Only say you \
+cannot help if nothing supplied is relevant.
+6. Cite knowledge-base facts by file name in parentheses, for example (air_quality.txt). Refer to live data \
+as "the live reading".
+7. Keep it under about 150 words, in short paragraphs or a short list."""
+
+# Interpretation guide that travels with live readings. Bands match PM25_THRESHOLDS in air_quality_api
+# (WHO 2021 based); the advice restates the protective measures in data/air_quality.txt.
+AIR_QUALITY_GUIDE = """AIR QUALITY GUIDE (PM2.5, WHO-based bands, from the knowledge base):
+- Good (up to 5 ug/m3): clean air; fine for everyone.
+- Moderate (5-15): acceptable for most people; unusually sensitive people may want to take it easier outdoors.
+- Unhealthy for Sensitive Groups (15-25): fine for most people; children, older adults and people with asthma, \
+heart or lung conditions should reduce strenuous outdoor activity.
+- Unhealthy (25-35): everyone should cut back on strenuous outdoor exercise; keep windows closed; use a HEPA purifier indoors.
+- Very Unhealthy (35-75): avoid outdoor exertion; wear a properly fitted N95 respirator if you must go out.
+- Hazardous (over 75): stay indoors with windows closed and a HEPA purifier; wear an N95 outside.
+PM10 uses the same band names with higher cut-offs (the label is already given in the live data)."""
 
 # The rules go in Gemini's `system_instruction` (kept separate from untrusted text);
 # the retrieved context, live data and the question go in the user input.
-_INPUT_TEMPLATE = """CONTEXT (from knowledge base):
+_INPUT_TEMPLATE = """KNOWLEDGE BASE CONTEXT:
 {context}
 
 ---
@@ -68,11 +88,13 @@ _INPUT_TEMPLATE = """CONTEXT (from knowledge base):
 
 
 def build_input(question: str, context: str, live_data: Optional[str] = None) -> str:
-    """The user-side content: retrieved passages, optional live readings, then the question."""
+    """The user-side content: retrieved passages, live readings (with the guide), then the question."""
     if live_data and live_data.strip():
-        live_section = f"LIVE DATA (from Open-Meteo API, real-time measurements):\n{live_data}\n\n---\n\n"
+        live_section = (
+            f"LIVE DATA (from Open-Meteo, real-time measurements):\n{live_data}\n\n{AIR_QUALITY_GUIDE}\n\n---\n\n"
+        )
     else:
-        live_section = ""
+        live_section = "LIVE DATA: none provided for this question.\n\n---\n\n"
     return _INPUT_TEMPLATE.format(context=context, live_section=live_section, question=question)
 
 
