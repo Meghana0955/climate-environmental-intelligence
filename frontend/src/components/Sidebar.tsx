@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { useWorkspace } from "@/lib/workspace";
+import { LocationChip } from "./LocationChip";
 import { Wordmark } from "./Wordmark";
 
 const navLink = "flex items-center gap-2.5 rounded-md px-3 py-2 text-[0.9375rem] hover:bg-sand/60";
@@ -24,6 +25,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto px-4 py-5">
       <Wordmark href="/chat" />
+      <LocationChip onNavigate={onNavigate} />
 
       <nav className="flex flex-col gap-1" aria-label="Main">
         <Link href="/chat" onClick={onNavigate} aria-current={pathname === "/chat" ? "page" : undefined}
