@@ -149,7 +149,7 @@ export function ChatView() {
 
         {empty && (
           <div className="relative pt-6 sm:pt-14">
-            <Contours className="pointer-events-none absolute -right-10 -top-4 w-72 opacity-60 sm:w-96" />
+            <Contours className="pointer-events-none absolute -right-10 -top-4 w-72 opacity-30 sm:w-96 sm:opacity-60" />
             <h1 className="relative max-w-xl text-[2.25rem]">What would you like to understand?</h1>
             <p className="relative mt-3 max-w-lg text-muted">
               Questions are answered from the library of climate and air-quality notes. Choose a place below to add today’s readings.
@@ -201,7 +201,7 @@ export function ChatView() {
             id="q" rows={1} value={input} maxLength={2000}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(input); } }}
-            placeholder="Ask about climate, air quality, sustainability…"
+            placeholder="Ask about climate or air quality…"
             className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 outline-none placeholder:text-muted/70"
           />
           {busy ? (
