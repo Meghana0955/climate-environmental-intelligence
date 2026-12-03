@@ -17,9 +17,12 @@ weather and air quality for any city.
 - **Accounts.** Email/password sign-up (argon2 hashing, httpOnly cookies, token
   refresh) and Google sign-in. Chats and saved places are private to each user.
 - **Chat history.** Conversations persist with the sources each answer used.
-- **Live conditions.** Search any city for current weather and air quality, 24-hour
-  charts, and a PM2.5 band against WHO guideline values. Save places and add their
-  live readings to a question.
+- **Live conditions.** Reads your device location by default (with permission) and falls
+  back to city search. Shows weather, UV, six pollutants, 24-hour charts, a PM2.5 band
+  against WHO guideline values, and plain-language health guidance. Save places and add
+  their live readings to a question.
+- **Animated, explanatory landing page.** Scroll-reveal sections walk through exactly how
+  an answer is made, with the real settings used by the code.
 - **Hybrid retrieval.** Vector search (meaning) is combined with Postgres full-text
   search (exact terms, names, numbers) using weighted reciprocal rank fusion.
 - **Rate limiting.** Login is throttled per account and per IP; chat messages are
@@ -80,8 +83,8 @@ Optional keys (both free):
 ## Tests
 
 ```bash
-cd backend && pytest        # 47 tests; DB tests use a separate `climate_test` database
-cd frontend && npm run lint && npx tsc --noEmit && npm run build
+cd backend && pytest        # 50 tests; DB tests use a separate `climate_test` database
+cd frontend && npm test && npm run lint && npx tsc --noEmit && npm run build
 ```
 
 ## Retrieval evaluation
@@ -149,6 +152,10 @@ data/             knowledge base (.txt)
   inverse-document-frequency term, which is why keyword hits are down-weighted.
 - **Hand-rolled in-memory rate limiter.** Small and easy to test; exact for one
   instance. With several instances the store would move to Redis (same interface).
+- **Location privacy.** The browser's location is read only on request and cached in that
+  browser (never stored on the server unless you save a place). To name the place, the
+  backend sends just the coordinates to BigDataCloud's keyless reverse-geocoding endpoint;
+  if it is unavailable the app shows "Your location" and weather still works.
 - **SSE over WebSockets.** Answers flow one way; server-sent events are simpler and
   work through standard proxies.
 
