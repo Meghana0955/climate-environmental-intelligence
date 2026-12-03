@@ -8,7 +8,7 @@ export function Hero() {
   return (
     <section className="relative isolate overflow-hidden">
       <Aurora />
-      <Contours className="contours-spin pointer-events-none absolute -right-24 -top-10 -z-10 w-[40rem] opacity-60" />
+      <Contours className="contours-spin pointer-events-none absolute -right-24 -top-10 -z-10 w-[28rem] opacity-30 sm:w-[40rem] sm:opacity-60" />
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-14 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:pt-24">
         <div>
           <Reveal>
