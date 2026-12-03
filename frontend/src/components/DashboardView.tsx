@@ -107,7 +107,7 @@ export function DashboardView() {
         <p className="rise mt-2 text-muted" style={{ ["--d" as string]: "80ms" }}>Weather and air quality where you are, or anywhere you search.</p>
 
         <div className="rise mt-6 flex flex-wrap items-center gap-3" style={{ ["--d" as string]: "160ms" }}>
-          <form onSubmit={search} className="flex min-w-0 flex-1 gap-2 sm:max-w-md">
+          <form onSubmit={search} className="flex min-w-0 basis-full gap-2 sm:flex-1 sm:basis-auto sm:max-w-md">
             <label htmlFor="city" className="sr-only">Search a city</label>
             <input id="city" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search a city, e.g. Bengaluru"
               className="min-w-0 flex-1 rounded-xl border border-line bg-white px-4 py-3 placeholder:text-muted/70 focus:border-primary" />
