@@ -155,6 +155,24 @@ def _stream_demo(question: str, context: str, live_data: Optional[str]) -> Itera
         yield piece
 
 
+def classify_error(exc: Exception, model: str) -> LLMError:
+    """Turn an SDK exception into a short, actionable LLMError (never echoes the raw message)."""
+    text = str(exc).lower()
+    if "api_key_invalid" in text or "api key not valid" in text or "api key expired" in text:
+        return LLMError("invalid_key", "The configured LLM API key is invalid or expired.")
+    if "quota" in text or "429" in text or "resource_exhausted" in text:
+        return LLMError("quota", "The LLM quota is exhausted. Please try again shortly.")
+    if "404" in text or "not_found" in text or "is not found" in text:
+        return LLMError(
+            "bad_model",
+            f"The model '{model}' was not found for this key. Set LLM_MODEL to a model it can use "
+            "(run `python -m scripts.check_llm` to list them).",
+        )
+    if "403" in text or "permission_denied" in text:
+        return LLMError("permission", "This API key is not allowed to use that model or from this location.")
+    return LLMError("failed", "Answer generation failed.")
+
+
 def stream_answer(question: str, context: str, live_data: Optional[str] = None) -> Iterator[str]:
     """Yield the grounded answer as text fragments as the model produces them."""
     settings = get_settings()
@@ -170,6 +188,7 @@ def stream_answer(question: str, context: str, live_data: Optional[str] = None) 
         raise LLMError("failed", f"Unknown LLM provider '{settings.llm_provider}'.")
 
     prompt = _build_prompt(question, context, live_data)
+    produced = False
     try:
         client = genai.Client(api_key=settings.llm_api_key)
         stream = client.models.generate_content_stream(
@@ -177,16 +196,17 @@ def stream_answer(question: str, context: str, live_data: Optional[str] = None) 
             contents=prompt,
             config=genai_types.GenerateContentConfig(
                 temperature=0.2,  # low temperature for factual answers
-                max_output_tokens=1024,
+                max_output_tokens=settings.llm_max_output_tokens,
             ),
         )
         for chunk in stream:
             if chunk.text:
+                produced = True
                 yield chunk.text
     except Exception as exc:  # the SDK raises several error types
-        text = str(exc).lower()
-        if "api_key_invalid" in text or "api key not valid" in text:
-            raise LLMError("invalid_key", "The configured LLM API key is invalid or expired.") from exc
-        if "quota" in text or "429" in text or "resource_exhausted" in text:
-            raise LLMError("quota", "The LLM quota is exhausted. Please try again shortly.") from exc
-        raise LLMError("failed", "Answer generation failed.") from exc
+        raise classify_error(exc, settings.llm_model) from exc
+    if not produced:
+        raise LLMError(
+            "empty",
+            "The model returned no text. Try again, or raise LLM_MAX_OUTPUT_TOKENS.",
+        )

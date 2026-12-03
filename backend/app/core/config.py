@@ -43,7 +43,11 @@ class Settings(BaseSettings):
     # LLM (used from Phase 3 onward)
     llm_api_key: str = ""
     llm_provider: str = "gemini"
-    llm_model: str = "gemini-3.6-flash"
+    # "gemini-flash-latest" is an alias that always points at Google's current Flash model.
+    # Pin a specific name (e.g. gemini-3.6-flash) if you want reproducible behaviour.
+    llm_model: str = "gemini-flash-latest"
+    # Includes any hidden "thinking" tokens on newer Gemini models, so keep it generous.
+    llm_max_output_tokens: int = 2048
 
 
 @lru_cache
