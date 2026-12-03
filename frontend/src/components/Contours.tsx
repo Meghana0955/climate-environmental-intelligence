@@ -1,6 +1,6 @@
 /** Isobar-style contour lines: the project's signature motif. Deterministic, decorative. */
 function ring(i: number, cx: number, cy: number): string {
-  const base = 34 + i * 26;
+  const base = 22 + i * 17;
   const pts: string[] = [];
   for (let k = 0; k <= 120; k++) {
     const t = (k / 120) * Math.PI * 2;
