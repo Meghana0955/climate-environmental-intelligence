@@ -2,8 +2,8 @@
 
 import { MapPin } from "lucide-react";
 import { useEffect, useState } from "react";
-import { api } from "@/lib/api";
-import type { CurrentAirQuality, CurrentWeather, SavedLocation } from "@/lib/types";
+import { getCurrentAir, getCurrentWeather } from "@/lib/openmeteo";
+import type { SavedLocation } from "@/lib/types";
 import type { Place } from "@/lib/workspace";
 
 interface Snapshot { temp: number; desc: string; pm25: string | null }
@@ -14,8 +14,7 @@ function PlaceCard({ place, active, onPick }: { place: SavedLocation; active: bo
 
   useEffect(() => {
     let cancelled = false;
-    const q = `lat=${place.latitude}&lon=${place.longitude}`;
-    Promise.allSettled([api<CurrentWeather>(`/api/weather/current?${q}`), api<CurrentAirQuality>(`/api/air-quality/current?${q}`)]).then(([w, a]) => {
+    Promise.allSettled([getCurrentWeather(place.latitude, place.longitude), getCurrentAir(place.latitude, place.longitude)]).then(([w, a]) => {
       if (cancelled) return;
       if (w.status !== "fulfilled") return setSnap("error");
       setSnap({

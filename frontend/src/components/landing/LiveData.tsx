@@ -4,7 +4,7 @@ import { Reveal, TextReveal } from "@/components/motion";
 const flow = [
   { icon: Locate, title: "Your browser asks permission", body: "When you open Live conditions, the browser asks if it may use your location. Say no and you can search any city instead." },
   { icon: MapPin, title: "Coordinates become a place name", body: "Our server asks a free reverse-geocoding service what is at those coordinates, sending only the numbers. Nothing is stored; the result is kept in your own browser." },
-  { icon: Cloud, title: "Weather and air quality are fetched", body: "Current conditions, the next 24 hours and six pollutants come from Open-Meteo, a free open data service that needs no key." },
+  { icon: Cloud, title: "Weather and air quality are fetched", body: "Current conditions, the next 24 hours and six pollutants come from Open-Meteo, a free open data service that needs no key. Your browser asks it directly, with our server as a backup." },
   { icon: Wind, title: "Readings are explained, not just shown", body: "PM2.5 and PM10 are placed on the WHO 2021 guideline bands, and plain-language guidance is shown for air, heat and UV." },
 ];
 

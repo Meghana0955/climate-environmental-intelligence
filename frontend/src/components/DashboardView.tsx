@@ -4,6 +4,7 @@ import { Loader2, Locate, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { CurrentAirQuality, CurrentWeather, GeoResult, HourlyAirQuality, HourlyWeather } from "@/lib/types";
+import { getCurrentAir, getCurrentWeather, getHourlyAir, getHourlyWeather } from "@/lib/openmeteo";
 import { guidance } from "@/lib/weather";
 import { type Place, placeFromGeo, useWorkspace } from "@/lib/workspace";
 import { Aurora } from "./Aurora";
@@ -23,12 +24,13 @@ interface Readings {
 }
 
 async function loadReadings(p: Place): Promise<Readings> {
-  const q = `lat=${p.latitude}&lon=${p.longitude}`;
+  const { latitude: lat, longitude: lon } = p;
+  // Fetched from the browser (see lib/openmeteo.ts), so each visitor uses their own request allowance.
   const [weather, air, hourlyWeather, hourlyAir] = await Promise.allSettled([
-    api<CurrentWeather>(`/api/weather/current?${q}`),
-    api<CurrentAirQuality>(`/api/air-quality/current?${q}`),
-    api<HourlyWeather>(`/api/weather/hourly?${q}`),
-    api<HourlyAirQuality>(`/api/air-quality/hourly?${q}`),
+    getCurrentWeather(lat, lon),
+    getCurrentAir(lat, lon),
+    getHourlyWeather(lat, lon),
+    getHourlyAir(lat, lon),
   ]);
   if (weather.status === "rejected") throw weather.reason;
   const ok = <T,>(r: PromiseSettledResult<T>) => (r.status === "fulfilled" ? r.value : null);

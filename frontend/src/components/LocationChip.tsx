@@ -3,7 +3,7 @@
 import { Loader2, Locate } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import { getCurrentWeather } from "@/lib/openmeteo";
 import type { CurrentWeather } from "@/lib/types";
 import { useWorkspace } from "@/lib/workspace";
 
@@ -16,7 +16,7 @@ export function LocationChip({ onNavigate }: { onNavigate?: () => void }) {
   useEffect(() => {
     if (!active || key === null) return;
     let cancelled = false;
-    api<CurrentWeather>(`/api/weather/current?lat=${active.latitude}&lon=${active.longitude}`)
+    getCurrentWeather(active.latitude, active.longitude)
       .then((w) => { if (!cancelled) setReading({ key, w }); })
       .catch(() => {});
     return () => { cancelled = true; };
