@@ -11,10 +11,10 @@ const ICONS: Record<Sky["kind"], typeof Sun> = {
 function Decor({ kind }: { kind: Sky["kind"] }) {
   return (
     <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
-      {kind === "clear" && <div className="sky-orb -right-10 -top-14 size-64" style={{ background: "radial-gradient(circle, #fff6d6 0%, rgba(255,214,120,0.85) 38%, rgba(255,214,120,0) 70%)", animation: "var(--animate-float)" }} />}
+      {kind === "clear" && <div className="sky-orb -right-10 -top-14 size-64" style={{ background: "radial-gradient(circle, #ffffff 0%, rgba(255,255,255,0.8) 36%, rgba(255,255,255,0) 70%)", animation: "var(--animate-float)" }} />}
       {kind === "night" && (<>
         <div className="sky-stars" />
-        <div className="sky-orb right-10 top-8 size-20" style={{ background: "radial-gradient(circle at 35% 35%, #fffdf0, #d8dcec 70%)", boxShadow: "0 0 50px rgba(220,230,255,0.45)" }} />
+        <div className="sky-orb right-10 top-8 size-20" style={{ background: "radial-gradient(circle at 35% 35%, #ffffff, #cfe1f7 70%)", boxShadow: "0 0 50px rgba(200,225,255,0.5)" }} />
       </>)}
       {(kind === "cloudy" || kind === "fog" || kind === "rain" || kind === "storm") && (<>
         <div className="sky-cloud -left-10 top-2 h-24 w-72" />
@@ -31,9 +31,9 @@ export function SkyHero({
 }: { place: Place; weather: CurrentWeather; saved: boolean; onSave: () => void; saveError: string | null }) {
   const sky = skyFor(weather.weather_code, weather.is_day !== 0);
   const Icon = ICONS[sky.kind];
-  const text = sky.dark ? "text-white" : "text-[#10302b]";
-  const sub = sky.dark ? "text-white/80" : "text-[#10302b]/75";
-  const pill = sky.dark ? "bg-white/15 border-white/25 text-white hover:bg-white/25" : "bg-white/55 border-white/70 text-[#10302b] hover:bg-white/80";
+  const text = sky.dark ? "text-white" : "text-[#0b2545]";
+  const sub = sky.dark ? "text-white/80" : "text-[#0b2545]/75";
+  const pill = sky.dark ? "bg-white/20 border-white/35 text-white hover:bg-white/30" : "bg-white border-white text-[#0b2545] hover:bg-white/90 shadow-sm";
 
   return (
     <section aria-label={`Current weather in ${place.name}`} className={`relative isolate overflow-hidden rounded-3xl p-6 shadow-xl sm:p-9 ${text}`}
@@ -42,7 +42,7 @@ export function SkyHero({
       <div className="relative flex flex-wrap items-start justify-between gap-6">
         <div>
           {place.isCurrent && (
-            <p className={`mb-3 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold backdrop-blur ${pill}`}>
+            <p className={`mb-3 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${pill}`}>
               <Locate size={13} aria-hidden /> Your location
             </p>
           )}
@@ -55,10 +55,10 @@ export function SkyHero({
         </div>
       </div>
       <div className="relative mt-7 flex flex-wrap gap-2.5">
-        <button type="button" onClick={onSave} disabled={saved} className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold backdrop-blur transition disabled:opacity-70 ${pill}`}>
+        <button type="button" onClick={onSave} disabled={saved} className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition disabled:opacity-70 ${pill}`}>
           {saved ? <BookmarkCheck size={16} aria-hidden /> : <Bookmark size={16} aria-hidden />} {saved ? "Saved" : "Save place"}
         </button>
-        <Link href="/chat" className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold backdrop-blur transition ${pill}`}>
+        <Link href="/chat" className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition ${pill}`}>
           <MessageSquare size={16} aria-hidden /> Ask about {place.name}
         </Link>
       </div>

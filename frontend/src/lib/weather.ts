@@ -10,21 +10,21 @@ export interface Sky {
 
 /** WMO weather codes: https://open-meteo.com/en/docs (weather_code). */
 export function skyFor(code: number, isDay: boolean): Sky {
-  if (code >= 95) return { kind: "storm", dark: true, gradient: "linear-gradient(135deg,#2f3752,#5d5478)" };
+  if (code >= 95) return { kind: "storm", dark: true, gradient: "linear-gradient(135deg,#1b2a5a,#3b52a0)" };
   if ((code >= 71 && code <= 77) || code === 85 || code === 86)
-    return { kind: "snow", dark: false, gradient: "linear-gradient(135deg,#b9cddb,#e6eef3)" };
+    return { kind: "snow", dark: false, gradient: "linear-gradient(135deg,#d3e6f6,#f6fafe)" };
   if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82))
     return isDay
-      ? { kind: "rain", dark: true, gradient: "linear-gradient(135deg,#3f6178,#7898ad)" }
-      : { kind: "rain", dark: true, gradient: "linear-gradient(135deg,#16283a,#2a4358)" };
-  if (code === 45 || code === 48) return { kind: "fog", dark: false, gradient: "linear-gradient(135deg,#aab8bf,#d9e0e3)" };
+      ? { kind: "rain", dark: true, gradient: "linear-gradient(135deg,#2a4d80,#4f78b0)" }
+      : { kind: "rain", dark: true, gradient: "linear-gradient(135deg,#0f2447,#26457c)" };
+  if (code === 45 || code === 48) return { kind: "fog", dark: false, gradient: "linear-gradient(135deg,#c5d6e6,#eaf2f9)" };
   if (code === 2 || code === 3)
     return isDay
-      ? { kind: "cloudy", dark: false, gradient: "linear-gradient(135deg,#9db4c2,#d3dde3)" }
-      : { kind: "cloudy", dark: true, gradient: "linear-gradient(135deg,#1e2d3b,#37495b)" };
+      ? { kind: "cloudy", dark: false, gradient: "linear-gradient(135deg,#bcd6ee,#e9f3fb)" }
+      : { kind: "cloudy", dark: true, gradient: "linear-gradient(135deg,#13294f,#2c4a82)" };
   return isDay
-    ? { kind: "clear", dark: false, gradient: "linear-gradient(135deg,#7dbbe0,#b7dcee 55%,#f6dcae)" }
-    : { kind: "night", dark: true, gradient: "linear-gradient(135deg,#0d2240,#1c3c63)" };
+    ? { kind: "clear", dark: false, gradient: "linear-gradient(135deg,#9fd3f5,#cfeafc 55%,#ffffff)" }
+    : { kind: "night", dark: true, gradient: "linear-gradient(135deg,#0a1f4d,#1d4ed8)" };
 }
 
 export function compass(deg: number): string {
