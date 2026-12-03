@@ -185,7 +185,7 @@ Browser ──► Next.js (App Router, TypeScript, Tailwind)
 4. **Merge.** Weighted reciprocal rank fusion: `score = weight / (60 + rank)`, keyword weight 0.5. Keep the best 5 passages (about 600 characters each, 100 overlap).
 5. **Decide.** If the best passage's cosine similarity is below 0.30, refuse and stop: no model call.
 6. **Add live data (optional).** Current weather and air quality for the chosen place are attached and labelled live.
-7. **Generate.** Gemini (temperature 0.2, up to 1,024 tokens) is told to use only the context, say when it is insufficient, keep live data separate, and cite files.
+7. **Generate.** Gemini (temperature 0.2, up to 2,048 tokens) is told to use only the context, say when it is insufficient, keep live data separate, and cite files.
 8. **Stream and save.** Words stream back as server-sent events; the answer and its sources are stored together.
 
 ---
@@ -303,10 +303,64 @@ You land in the chat. Try a suggested question, open **Live conditions** and all
 
 | Want | Do this |
 |---|---|
-| **Real AI answers** | Set `LLM_PROVIDER=gemini` and `LLM_API_KEY` in `backend/.env`, then restart the backend. Check the model name in AI Studio and set `LLM_MODEL` if the default is unavailable. |
+| **Real AI answers** | Set `LLM_PROVIDER=gemini` and `LLM_API_KEY` in `backend/.env`, run `python -m scripts.check_llm`, then restart the backend. See [step 7](#7-get-your-keys-step-by-step). |
 | **Admin page (upload documents)** | Register first, then in `backend/`: `python -m scripts.make_admin you@example.com`, and refresh. A **Library** link appears. |
-| **Google sign-in** | Create an OAuth Web client in Google Cloud Console, add `http://localhost:3000` as an authorized JavaScript origin, then set `GOOGLE_CLIENT_ID` (backend `.env`) and `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (frontend `.env.local`). |
+| **Google sign-in** | Create an OAuth client ID and set it in both `.env` files. See [step 7](#7-get-your-keys-step-by-step). |
 | **Run the tests** | See [Testing and evaluation](#testing-and-evaluation). |
+
+### 7. Get your keys, step by step
+
+<details open>
+<summary><b>Gemini API key (real AI-written answers)</b></summary>
+
+1. Open **https://aistudio.google.com/app/apikey** and sign in with a Google account.
+2. Click **Create API key** (pick or create a Google Cloud project when asked). The free tier needs no card. Copy the key.
+3. Put it in **`backend/.env`**, not in any source file (this repository is public, and `.env` is git-ignored):
+   ```ini
+   LLM_PROVIDER=gemini
+   LLM_API_KEY=paste_your_key_here
+   LLM_MODEL=gemini-flash-latest
+   ```
+   `gemini-flash-latest` always points to Google's current Flash model. To pin one, use a name from the list below.
+4. Test it from `backend/` (the key is never printed):
+   ```bash
+   python -m scripts.check_llm
+   ```
+   It lists the Flash models your key can use and asks one small question. You want to see `OK. The model answered:`.
+5. **Restart the backend** (`Ctrl+C`, then `uvicorn app.main:app --port 8010`) and ask a question in the app.
+
+If it fails, the message names the problem: invalid key, quota used up, model not found (set `LLM_MODEL` to a name from the list), or no text returned.
+
+</details>
+
+<details open>
+<summary><b>Google sign-in (the "Continue with Google" button)</b></summary>
+
+You do **not** fetch an ID token yourself. Google creates one automatically each time someone clicks the button and the backend verifies it.
+What you need is a **Client ID**:
+
+1. Go to **https://console.cloud.google.com** and create a project (project picker at the top, then **New project**).
+2. Open **APIs & Services, then OAuth consent screen** (newer consoles call it **Google Auth Platform**). Choose **External**, enter an app name and your email, and save.
+   Leave the app in **Testing** and add your own Gmail address under **Test users**. While in Testing, only listed users can sign in.
+3. Open **Credentials, then Create credentials, then OAuth client ID**. Application type: **Web application**.
+4. Under **Authorized JavaScript origins**, add the exact address you open the app at, for example `http://localhost:3000`
+   (and `http://localhost:3100` if you run the frontend there). Leave **Redirect URIs** empty. Click **Create**.
+5. Copy the **Client ID** (it ends in `.apps.googleusercontent.com`). You do not need the client secret.
+6. Set it in two places:
+   ```ini
+   # backend/.env
+   GOOGLE_CLIENT_ID=1234567890-xxxx.apps.googleusercontent.com
+   ```
+   ```ini
+   # frontend/.env.local
+   NEXT_PUBLIC_GOOGLE_CLIENT_ID=1234567890-xxxx.apps.googleusercontent.com
+   ```
+7. **Restart both** the backend and `npm run dev` (the frontend reads this value when it starts). The Google button now appears on the sign-in and sign-up pages.
+
+Problems: `origin_mismatch` means the address in your browser is not in Authorized JavaScript origins (check the port). "Access blocked"
+means your Gmail is not in Test users. New settings can take a few minutes to apply. For a deployed site, add its `https://` address as another origin.
+
+</details>
 
 ### Troubleshooting
 
@@ -316,7 +370,8 @@ You land in the chat. Try a suggested question, open **Live conditions** and all
 | `extension "vector" is not available` | pgvector is not installed for your Postgres version (step 0). |
 | `permission denied to create extension` | Run `CREATE EXTENSION vector;` in the `climate` database as a superuser (step 2). |
 | Every API call fails in the browser | The backend is not on port 8010, or `BACKEND_URL` in `frontend/.env.local` does not match. Restart `npm run dev` after changing it. |
-| Chat says "AI-written answers are switched off" | No key and not in demo mode: set `LLM_PROVIDER=mock` or add `LLM_API_KEY`. |
+| Chat says "AI-written answers are switched off" | No key and not in demo mode: set `LLM_PROVIDER=mock` or add `LLM_API_KEY`, then restart the backend. |
+| Chat shows "model was not found" | Run `python -m scripts.check_llm` and set `LLM_MODEL` to a name it lists (or keep `gemini-flash-latest`). |
 | "Use my location" says it could not name the place | The backend has no internet access to the reverse-geocoding service. Weather still works. |
 | `npm test` fails with "Cannot find native binding" | A known npm bug with optional packages: `rm -rf node_modules package-lock.json && npm install`. |
 | Port 3000 or 8010 already in use | Pick another: `npm run dev -- --port 3100`, `uvicorn ... --port 8011` (and update `BACKEND_URL`). |
@@ -342,7 +397,8 @@ You land in the chat. Try a suggested question, open **Live conditions** and all
 | `DATABASE_URL` | `postgresql+psycopg://climate:climate_dev@localhost:5433/climate` in code; `.env.example` uses port 5432 | PostgreSQL connection (psycopg 3 driver) |
 | `LLM_PROVIDER` | `gemini` | `gemini` or `mock` (offline demo mode) |
 | `LLM_API_KEY` | empty | Gemini API key |
-| `LLM_MODEL` | `gemini-3.6-flash` | Gemini model name (verify it in AI Studio) |
+| `LLM_MODEL` | `gemini-flash-latest` | Gemini model name; the default alias tracks Google's current Flash model |
+| `LLM_MAX_OUTPUT_TOKENS` | `2048` | Output budget (includes hidden thinking tokens on newer models) |
 | `JWT_SECRET` | insecure dev value | **Set this** outside local development |
 | `COOKIE_SECURE` | `false` | Set `true` behind HTTPS |
 | `GOOGLE_CLIENT_ID` | empty | Enables Google sign-in verification |

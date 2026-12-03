@@ -35,7 +35,7 @@ const steps = [
   {
     icon: Sparkles, title: "The model answers under strict rules",
     body: "The passages, live data and your question go to Google Gemini with instructions to use only the supplied context, to say so when it is insufficient, to keep live data separate, and to cite file names.",
-    tech: "Gemini · temperature 0.2 · up to 1,024 tokens · free tier",
+    tech: "Gemini · temperature 0.2 · up to 2,048 tokens · free tier",
   },
   {
     icon: Radio, title: "It streams back, with receipts",
