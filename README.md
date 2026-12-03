@@ -536,7 +536,7 @@ Tests that need a database skip themselves if none is available. External servic
 
 ## Deployment
 
-Not deployed yet. [`DEPLOYMENT.md`](DEPLOYMENT.md) is a step-by-step guide for Vercel (frontend), Render (backend) and Neon
+[`DEPLOYMENT.md`](DEPLOYMENT.md) is a step-by-step guide for Vercel (frontend), Render (backend) and Neon
 (PostgreSQL with pgvector), with the exact environment variables, post-deploy checks and the known risks.
 
 ## Roadmap

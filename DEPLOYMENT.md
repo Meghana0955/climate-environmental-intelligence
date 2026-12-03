@@ -41,7 +41,7 @@ Keep a private note (password manager, not the repo) for every secret you create
 3. Copy the string. It looks like `postgresql://user:pass@ep-xxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require`.
 4. **Change the beginning** so the app uses the psycopg 3 driver:
    `postgresql://...` → `postgresql+psycopg://...` (keep `?sslmode=require`). This is your `DATABASE_URL`.
-5. Create the tables and load the knowledge base **from your Mac** (no Render shell needed):
+5. (Optional) Create the tables and load the knowledge base **from your Mac**. You can skip this: the Render start command in step 5 loads the library by itself the first time, when the database is empty.
    ```bash
    cd ~/climate-environmental-intelligence/backend
    source .venv/bin/activate
@@ -86,7 +86,7 @@ Keep a private note (password manager, not the repo) for every secret you create
    | Region | same area as Neon (Singapore) |
    | Instance type | **Free** |
    | Build Command | `pip install -r requirements.txt` |
-   | Start Command | `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
+   | Start Command | `alembic upgrade head && python -m scripts.ingest --if-empty && uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
    | Health Check Path | `/health` |
 3. **Environment variables** (Environment tab):
    | Key | Value |
@@ -182,5 +182,6 @@ in your README.
 | Login works but you are logged out on reload | `COOKIE_SECURE` not `true`, or you are using the `onrender.com` URL directly instead of the Vercel URL |
 | Google button missing | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` not set at build time: set it, then redeploy Vercel |
 | Google says "origin not allowed" | Vercel URL missing from Authorized JavaScript origins |
+| Every answer says "I couldn't find anything relevant" | The library is not loaded in the hosted database. Open `https://<service>.onrender.com/api/library/status`: `"passages": 0` means it is empty. Make sure the Start Command includes `python -m scripts.ingest --if-empty`, then redeploy (or run `python -m scripts.ingest` from your Mac against the Neon string). |
 | Answers say AI is "switched off" | `GEMINI_API_KEY` not set on Render |
 | Answers fail with a model error | `GEMINI_MODEL` is not a model your key can use |
