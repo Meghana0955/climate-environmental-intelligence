@@ -17,7 +17,7 @@ from app.models.chat import ChatSession, Message
 from app.models.user import User
 from app.schemas.chat import ChatCreate, ChatOut, ChatRename, LocationContext, MessageCreate, MessageOut
 from app.services import air_quality_api, data_processor, weather_api
-from app.services.llm import LLMError, is_api_key_configured, stream_answer
+from app.services.llm import LLMError, llm_available, stream_answer
 from app.services.retriever import format_context_for_llm, retrieve_relevant_documents
 
 logger = logging.getLogger(__name__)
@@ -145,7 +145,7 @@ def send_message(
             if not in_scope:
                 parts.append(OUT_OF_SCOPE)
                 yield _sse("token", OUT_OF_SCOPE)
-            elif not is_api_key_configured():
+            elif not llm_available():
                 parts.append(NO_KEY_NOTICE)
                 yield _sse("token", NO_KEY_NOTICE)
             else:

@@ -13,7 +13,9 @@ Failures raise LLMError (the API layer maps them to HTTP errors) instead of
 returning warning strings as answers.
 """
 
-from typing import Iterator, Optional
+import re
+import time
+from typing import Iterator, List, Optional
 
 from google import genai
 from google.genai import types as genai_types
@@ -84,14 +86,82 @@ def _build_prompt(question: str, context: str, live_data: Optional[str] = None) 
 
 # ── Public API ────────────────────────────────────────────────────────────────
 
-def is_api_key_configured() -> bool:
-    return bool(get_settings().llm_api_key.strip())
+def llm_available() -> bool:
+    """True when answers can be produced: a Gemini key is set, or demo mode is on."""
+    settings = get_settings()
+    return settings.llm_provider.lower() == "mock" or bool(settings.llm_api_key.strip())
+
+
+# ── Demo mode (LLM_PROVIDER=mock) ─────────────────────────────────────────────
+# Lets the whole chat flow run offline with no API key (for trying the project
+# after cloning, or taking screenshots). No language model is involved: the
+# answer is stitched together from the retrieved passages and says so.
+
+_SECTION = re.compile(r"\[Source \d+: ([^|\]]+?) \|[^\]]*\]\n(.*?)(?=\n\n---\n\n\[Source|\Z)", re.S)
+
+
+def _sentences(text: str) -> List[str]:
+    text = re.sub(r"^#+\s.*$", " ", text, flags=re.M)      # headings
+    text = re.sub(r"^\|.*\|\s*$", " ", text, flags=re.M)    # table rows
+    text = re.sub(r"[*_`]+", "", text)                      # emphasis markers
+    text = re.sub(r"^\s*[-\d.]+\s+", " ", text, flags=re.M)  # list markers
+    text = re.sub(r"\s+", " ", text).strip()
+    parts = re.split(r"(?<=[.!?])\s+", text)
+    # Chunks start mid-text, so keep only complete sentences that begin with a capital.
+    return [p for p in parts if 45 <= len(p) <= 260 and p[0].isupper() and p.endswith((".", "!", "?"))]
+
+
+_STOP = frozenset(
+    "what why how does do is are the a an of to in on for and or can could would should i my me you your it its this that these those "
+    "with from about at by be as into than then there their they them was were will".split()
+)
+
+
+def _keywords(question: str) -> set:
+    return {w for w in re.findall(r"[a-z0-9.]+", question.lower()) if len(w) >= 3 and w not in _STOP}
+
+
+def build_demo_answer(context: str, live_data: Optional[str] = None, question: str = "") -> str:
+    """Pick the sentences that best match the question's key words, in source order."""
+    words = _keywords(question)
+    candidates = []  # (score, order, sentence, source)
+    for rank, (source, body) in enumerate(_SECTION.findall(context)[:4]):
+        for i, sentence in enumerate(_sentences(body)):
+            lowered = sentence.lower()
+            score = sum(1 for w in words if w in lowered) * 10 - rank * 2 - i * 0.1
+            candidates.append((score, rank * 100 + i, sentence, source.strip()))
+
+    best = sorted(candidates, key=lambda c: -c[0])[:4]
+    # Skip sentences that match nothing when others do; keep reading order.
+    if words and any(c[0] >= 10 for c in best):
+        best = [c for c in best if c[0] >= 10]
+    chosen = sorted(best, key=lambda c: c[1])
+
+    lines = ["**Demo mode:** no language model was called. This answer is assembled from the best-matching passages.", ""]
+    for _, _, sentence, source in chosen:
+        lines.append(f"- {sentence} *({source})*")
+    if not chosen:
+        lines.append("I could not find a complete sentence to quote from the retrieved passages.")
+    if live_data and live_data.strip():
+        lines += ["", "**Live reading** (from Open-Meteo, not the library):", ""]
+        lines += [f"- {row}" for row in live_data.strip().splitlines() if row.strip()]
+    return "\n".join(lines)
+
+
+def _stream_demo(question: str, context: str, live_data: Optional[str]) -> Iterator[str]:
+    answer = build_demo_answer(context, live_data, question)
+    for piece in re.findall(r"\S+\s*|\n", answer):
+        time.sleep(0.03)  # so streaming is visible
+        yield piece
 
 
 def stream_answer(question: str, context: str, live_data: Optional[str] = None) -> Iterator[str]:
     """Yield the grounded answer as text fragments as the model produces them."""
     settings = get_settings()
-    if not is_api_key_configured():
+    if settings.llm_provider.lower() == "mock":
+        yield from _stream_demo(question, context, live_data)
+        return
+    if not llm_available():
         raise LLMError(
             "not_configured",
             "No LLM API key is configured. Set LLM_API_KEY to enable AI-written answers.",
