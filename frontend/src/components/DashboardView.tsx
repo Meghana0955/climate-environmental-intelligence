@@ -1,12 +1,18 @@
 "use client";
 
-import { Bookmark, BookmarkCheck, MessageSquare, Search } from "lucide-react";
-import Link from "next/link";
+import { Loader2, Locate, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { CurrentAirQuality, CurrentWeather, GeoResult, HourlyAirQuality, HourlyWeather } from "@/lib/types";
+import { guidance } from "@/lib/weather";
 import { type Place, placeFromGeo, useWorkspace } from "@/lib/workspace";
-import { AirBand } from "./AirBand";
+import { Aurora } from "./Aurora";
+import { AirPanel } from "./dashboard/AirPanel";
+import { Guidance } from "./dashboard/Guidance";
+import { Metrics } from "./dashboard/Metrics";
+import { PlaceCards } from "./dashboard/PlaceCards";
+import { SkyHero } from "./dashboard/SkyHero";
+import { Reveal } from "./motion";
 import { TrendChart } from "./TrendChart";
 
 interface Readings {
@@ -15,9 +21,6 @@ interface Readings {
   hourlyWeather: HourlyWeather | null;
   hourlyAir: HourlyAirQuality | null;
 }
-
-const compass = (deg: number) => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(deg / 45) % 8];
-const fmt = (v: number | null | undefined, digits = 1) => (v === null || v === undefined ? "—" : v.toFixed(digits));
 
 async function loadReadings(p: Place): Promise<Readings> {
   const q = `lat=${p.latitude}&lon=${p.longitude}`;
@@ -32,25 +35,38 @@ async function loadReadings(p: Place): Promise<Readings> {
   return { weather: weather.value, air: ok(air), hourlyWeather: ok(hourlyWeather), hourlyAir: ok(hourlyAir) };
 }
 
+const Section = ({ id, title, children }: { id: string; title: string; children: React.ReactNode }) => (
+  <section aria-labelledby={id} className="mt-12">
+    <Reveal><h2 id={id} className="mb-5 text-[1.75rem]">{title}</h2></Reveal>
+    {children}
+  </section>
+);
+
 export function DashboardView() {
-  const { selected, select, saved, savePlace } = useWorkspace();
+  const { active, selected, select, saved, savePlace, current, locating, locateError, locate } = useWorkspace();
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<GeoResult | null>(null);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   const [result, setResult] = useState<{ key: string; data: Readings | null; error: string | null } | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const key = selected ? `${selected.latitude},${selected.longitude}` : null;
-  // Loading is derived: we have a place but no result for it yet.
+  // Read the device location by default, unless the user has chosen a place themselves.
+  useEffect(() => {
+    if (selected) return;
+    const id = setTimeout(locate, 0);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const key = active ? `${active.latitude},${active.longitude}` : null;
   const loading = key !== null && result?.key !== key;
   const data = result?.key === key ? result.data : null;
   const loadError = result?.key === key ? result.error : null;
 
   useEffect(() => {
-    if (!selected || key === null) return;
+    if (!active || key === null) return;
     let cancelled = false;
-    loadReadings(selected)
+    loadReadings(active)
       .then((r) => { if (!cancelled) setResult({ key, data: r, error: null }); })
       .catch((e: Error) => { if (!cancelled) setResult({ key, data: null, error: e.message }); });
     return () => { cancelled = true; };
@@ -64,112 +80,96 @@ export function DashboardView() {
     setSearchError(null);
     try {
       const geo = await api<GeoResult>(`/api/geocode?city=${encodeURIComponent(query.trim())}`);
-      setResults(geo);
       select(placeFromGeo(geo));
+      setQuery("");
     } catch (err) {
-      setResults(null);
       setSearchError(err instanceof Error ? err.message : "Search failed.");
     } finally {
       setSearching(false);
     }
   }
 
-  const isSaved = !!selected && saved.some((s) => s.latitude === selected.latitude && s.longitude === selected.longitude);
+  const isSaved = !!active && saved.some((s) => s.latitude === active.latitude && s.longitude === active.longitude);
   const w = data?.weather;
   const air = data?.air;
+  const tips = w
+    ? guidance({
+        pm25Status: air?.pm2_5_status, uv: w.uv_index, isDay: w.is_day !== 0,
+        feelsLike: w.apparent_temperature, precipitation: w.precipitation, windKmh: w.wind_speed_10m,
+      })
+    : [];
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-8">
-      <h1 className="text-[2.25rem]">Live conditions</h1>
-      <p className="mt-2 text-muted">Current weather and air quality for any city, from Open-Meteo.</p>
+    <div className="relative isolate">
+      <Aurora />
+      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
+        <h1 className="rise text-[2.5rem] sm:text-5xl">Live conditions</h1>
+        <p className="rise mt-2 text-muted" style={{ ["--d" as string]: "80ms" }}>Weather and air quality where you are, or anywhere you search.</p>
 
-      <form onSubmit={search} className="mt-6 flex max-w-lg gap-2">
-        <label htmlFor="city" className="sr-only">City</label>
-        <input id="city" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search a city, e.g. Bengaluru"
-          className="flex-1 rounded-md border border-line bg-surface px-3 py-2.5 placeholder:text-muted/70 focus:border-primary" />
-        <button type="submit" disabled={searching}
-          className="flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 font-medium text-on-primary hover:bg-primary-hover disabled:opacity-60">
-          <Search size={16} aria-hidden /> {searching ? "Searching" : "Search"}
-        </button>
-      </form>
-      <p role="alert" className="mt-2 min-h-6 text-sm text-danger">{searchError}</p>
-      {results && <p className="text-sm text-muted">Showing {results.display_name}</p>}
-
-      {!selected && !loading && (
-        <p className="mt-10 max-w-md text-muted">Search for a city to see today’s temperature, wind and air quality, with the next 24 hours charted.</p>
-      )}
-      {loading && <p role="status" className="mt-10 text-muted">Reading the sky over {selected?.name}…</p>}
-      {loadError && <p role="alert" className="mt-10 text-danger">{loadError}</p>}
-
-      {selected && w && !loading && (
-        <div className="mt-8">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
-            <div>
-              <h2 className="text-[1.625rem]">{selected.name}{selected.country ? `, ${selected.country}` : ""}</h2>
-              <p className="mt-1 flex items-baseline gap-3">
-                <span className="num font-display text-[3.25rem] leading-none">{fmt(w.temperature_2m, 0)}°</span>
-                <span className="text-lg text-muted">{w.weather_description}</span>
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={isSaved}
-                onClick={async () => { setSaveError(null); try { await savePlace(selected); } catch (e) { setSaveError(e instanceof Error ? e.message : "Could not save."); } }}
-                className="flex items-center gap-2 rounded-md border border-line px-3.5 py-2 text-sm font-medium hover:border-ink disabled:opacity-60">
-                {isSaved ? <BookmarkCheck size={16} aria-hidden /> : <Bookmark size={16} aria-hidden />}
-                {isSaved ? "Saved" : "Save place"}
-              </button>
-              <Link href="/chat" className="flex items-center gap-2 rounded-md bg-primary px-3.5 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover">
-                <MessageSquare size={16} aria-hidden /> Ask about {selected.name}
-              </Link>
-            </div>
-          </div>
-          {saveError && <p role="alert" className="mt-2 text-sm text-danger">{saveError}</p>}
-
-          <dl className="num grid grid-cols-2 gap-x-6 gap-y-5 border-b border-line py-6 sm:grid-cols-4">
-            {[
-              ["Feels like", `${fmt(w.apparent_temperature, 0)}°C`],
-              ["Humidity", `${w.relative_humidity_2m}%`],
-              ["Wind", `${fmt(w.wind_speed_10m, 0)} km/h ${compass(w.wind_direction_10m)}`],
-              ["Pressure", `${fmt(w.surface_pressure, 0)} hPa`],
-            ].map(([k, v]) => (
-              <div key={k}>
-                <dt className="text-sm text-muted">{k}</dt>
-                <dd className="font-display text-2xl">{v}</dd>
-              </div>
-            ))}
-          </dl>
-
-          <section aria-labelledby="aq-h" className="border-b border-line py-6">
-            <h2 id="aq-h" className="mb-4 text-[1.625rem]">Air quality</h2>
-            {air ? (
-              <div className="grid gap-8 sm:grid-cols-2">
-                <div>
-                  <p className="text-sm text-muted">PM2.5 (fine particles)</p>
-                  <p className="num font-display text-3xl">{fmt(air.pm2_5)} <span className="text-base text-muted">µg/m³</span></p>
-                  <div className="mt-3"><AirBand status={air.pm2_5_status} /></div>
-                </div>
-                <div>
-                  <p className="text-sm text-muted">PM10 (coarse particles)</p>
-                  <p className="num font-display text-3xl">{fmt(air.pm10)} <span className="text-base text-muted">µg/m³</span></p>
-                  <div className="mt-3"><AirBand status={air.pm10_status} /></div>
-                </div>
-              </div>
-            ) : (
-              <p className="text-muted">Air-quality readings are unavailable for this location right now.</p>
-            )}
-          </section>
-
-          <section aria-label="24-hour trends" className="grid gap-10 py-8 md:grid-cols-2">
-            {data?.hourlyWeather && (
-              <TrendChart title="Temperature" unit="°C" times={data.hourlyWeather.times} values={data.hourlyWeather.temperature} />
-            )}
-            {data?.hourlyAir && (
-              <TrendChart title="PM2.5" unit="µg/m³" times={data.hourlyAir.times} values={data.hourlyAir.pm2_5}
-                color="var(--accent)" reference={{ value: 15, label: "WHO 24 h guideline" }} />
-            )}
-          </section>
+        <div className="rise mt-6 flex flex-wrap items-center gap-3" style={{ ["--d" as string]: "160ms" }}>
+          <form onSubmit={search} className="flex min-w-0 flex-1 gap-2 sm:max-w-md">
+            <label htmlFor="city" className="sr-only">Search a city</label>
+            <input id="city" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search a city, e.g. Bengaluru"
+              className="min-w-0 flex-1 rounded-xl border border-white/60 bg-white/55 px-4 py-3 backdrop-blur placeholder:text-muted/70 focus:border-primary dark:border-white/10 dark:bg-white/5" />
+            <button type="submit" disabled={searching} className="btn btn-primary px-4" aria-label="Search">
+              {searching ? <Loader2 size={17} className="animate-spin" aria-hidden /> : <Search size={17} aria-hidden />}
+            </button>
+          </form>
+          <button type="button" disabled={locating} className="btn btn-ghost"
+            onClick={() => { select(null); locate(); }}>
+            {locating ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Locate size={16} aria-hidden />}
+            {locating ? "Locating…" : "Use my location"}
+          </button>
         </div>
-      )}
+        <p role="alert" className="mt-2 min-h-6 text-sm text-danger">{searchError ?? (!active ? locateError : null)}</p>
+
+        {!active && !loading && !locating && (
+          <p className="mt-6 max-w-md text-muted">
+            Search for a city, or allow location access to see today’s temperature, wind, UV and air quality where you are.
+          </p>
+        )}
+        {!active && locating && (
+          <p role="status" className="mt-6 flex items-center gap-2 text-muted"><Loader2 size={16} className="animate-spin" aria-hidden /> Finding your location…</p>
+        )}
+        {active && loading && (
+          <div role="status" aria-label="Loading readings" className="mt-4 space-y-4">
+            <div className="shimmer h-56 rounded-3xl" /><div className="grid grid-cols-3 gap-3"><div className="shimmer h-24 rounded-2xl" /><div className="shimmer h-24 rounded-2xl" /><div className="shimmer h-24 rounded-2xl" /></div>
+          </div>
+        )}
+        {loadError && <p role="alert" className="mt-6 text-danger">{loadError}</p>}
+        {locateError && active && !active.isCurrent && !current && <p className="mt-2 text-sm text-muted">{locateError}</p>}
+
+        {active && w && !loading && (
+          <div className="mt-4">
+            <div className="rise">
+              <SkyHero place={active} weather={w} saved={isSaved}
+                saveError={saveError}
+                onSave={async () => { setSaveError(null); try { await savePlace(active); } catch (e) { setSaveError(e instanceof Error ? e.message : "Could not save."); } }} />
+            </div>
+
+            <div className="mt-5"><Metrics w={w} /></div>
+
+            <Section id="air-h" title="Air quality"><AirPanel air={air ?? null} /></Section>
+            <Section id="guide-h" title="What this means for you">
+              <Guidance tips={tips} place={active.name} pm25={typeof air?.pm2_5 === "number" ? air.pm2_5 : null} />
+            </Section>
+
+            {saved.length > 0 && (
+              <Section id="places-h" title="Your places">
+                <PlaceCards places={saved} active={active} onPick={(p) => select({ name: p.name, country: p.country, latitude: p.latitude, longitude: p.longitude })} />
+              </Section>
+            )}
+
+            <Section id="trend-h" title="The next 24 hours">
+              <div className="grid gap-10 md:grid-cols-2">
+                {data?.hourlyWeather && <TrendChart title="Temperature" unit="°C" times={data.hourlyWeather.times} values={data.hourlyWeather.temperature} />}
+                {data?.hourlyAir && <TrendChart title="PM2.5" unit="µg/m³" times={data.hourlyAir.times} values={data.hourlyAir.pm2_5}
+                  color="var(--accent)" reference={{ value: 15, label: "WHO 24 h guideline" }} />}
+              </div>
+            </Section>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
