@@ -33,3 +33,17 @@ AQI bands use the standard EPA hues as swatches only; the label is always text, 
 
 ## Signature motif
 Thin, slightly irregular contour / isobar lines (SVG) behind the landing hero and empty states.
+
+## Update: motion, glass and the landing page
+
+The first version was deliberately plain; user feedback was that it lacked first impression and engagement, so this pass adds:
+
+- **Glass surfaces** (`.glass`): translucent fill, backdrop blur and saturation, a one-pixel highlight, a glossy gradient and an occasional sheen sweep. Used on the auth cards, demo card, dashboard tiles and composer. Fill opacity is high enough that text keeps AA contrast over the coloured background.
+- **Aurora** (`.aurora`): three blurred colour fields (teal, sky, apricot; deeper in dark mode) drifting slowly behind hero and auth screens.
+- **Motion** (all disabled under `prefers-reduced-motion`):
+  - Scroll reveal and word-by-word headline reveal using IntersectionObserver, fired once.
+  - Content only starts hidden when JS has set a class before first paint, so nothing is invisible if scripts fail.
+  - Streaming answers fade in new words only; history loaded from the server is static.
+  - Count-up numbers, filling bars, a scripted hero demo with a replay button.
+- **Weather-aware hero** on the dashboard: the sky gradient, sun/moon/stars, clouds, rain or snow follow the weather code and day/night, and text colour switches for contrast.
+- **Trade-off acknowledged:** glass and gradients are common in generic AI-looking sites. They are kept tied to the subject (sky colours, contour motif, real data) rather than the usual purple gradient.
