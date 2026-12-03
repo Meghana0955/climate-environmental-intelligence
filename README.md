@@ -108,7 +108,7 @@ appears when a Google client ID is configured.
 > - **"Demo-mode answer" is genuine, unedited output** of `LLM_PROVIDER=mock` (see below). It does not call a language model:
 >   it quotes the most relevant complete sentences from the retrieved passages, cites them, and says so.
 >
-> With a real `LLM_API_KEY`, Gemini writes the answer and streams it word by word.
+> With a real `GEMINI_API_KEY`, Gemini writes the answer and streams it word by word.
 
 ### Live conditions dashboard
 
@@ -185,7 +185,7 @@ Browser ──► Next.js (App Router, TypeScript, Tailwind)
 4. **Merge.** Weighted reciprocal rank fusion: `score = weight / (60 + rank)`, keyword weight 0.5. Keep the best 5 passages (about 600 characters each, 100 overlap).
 5. **Decide.** If the best passage's cosine similarity is below 0.30, refuse and stop: no model call.
 6. **Add live data (optional).** Current weather and air quality for the chosen place are attached and labelled live.
-7. **Generate.** Gemini (temperature 0.2, up to 2,048 tokens) is told to use only the context, say when it is insufficient, keep live data separate, and cite files.
+7. **Generate.** Gemini Flash (via Google's Interactions API, `store=false`, low thinking level, up to 2,048 tokens) is told, in a system instruction, to use only the context, say when it is insufficient, keep live data separate, and cite files.
 8. **Stream and save.** Words stream back as server-sent events; the answer and its sources are stored together.
 
 ---
@@ -267,7 +267,7 @@ LLM_PROVIDER=mock
 
 # Or, for real AI-written answers, use Gemini (free key: https://aistudio.google.com/app/apikey)
 # LLM_PROVIDER=gemini
-# LLM_API_KEY=your_key_here
+# GEMINI_API_KEY=your_key_here
 
 # Any long random string, e.g. the output of:  openssl rand -hex 32
 JWT_SECRET=change-me
@@ -303,7 +303,7 @@ You land in the chat. Try a suggested question, open **Live conditions** and all
 
 | Want | Do this |
 |---|---|
-| **Real AI answers** | Set `LLM_PROVIDER=gemini` and `LLM_API_KEY` in `backend/.env`, run `python -m scripts.check_llm`, then restart the backend. See [step 7](#7-get-your-keys-step-by-step). |
+| **Real AI answers** | Set `GEMINI_API_KEY` in `backend/.env`, run `python -m scripts.check_llm`, then restart the backend. See [step 7](#7-get-your-keys-step-by-step). |
 | **Admin page (upload documents)** | Register first, then in `backend/`: `python -m scripts.make_admin you@example.com`, and refresh. A **Library** link appears. |
 | **Google sign-in** | Create an OAuth client ID and set it in both `.env` files. See [step 7](#7-get-your-keys-step-by-step). |
 | **Run the tests** | See [Testing and evaluation](#testing-and-evaluation). |
@@ -318,18 +318,20 @@ You land in the chat. Try a suggested question, open **Live conditions** and all
 3. Put it in **`backend/.env`**, not in any source file (this repository is public, and `.env` is git-ignored):
    ```ini
    LLM_PROVIDER=gemini
-   LLM_API_KEY=paste_your_key_here
-   LLM_MODEL=gemini-flash-latest
+   GEMINI_API_KEY=paste_your_key_here
+   GEMINI_MODEL=gemini-flash-latest
    ```
-   `gemini-flash-latest` always points to Google's current Flash model. To pin one, use a name from the list below.
+   `GEMINI_API_KEY` is the name Google's docs use. The older `LLM_API_KEY` and `GOOGLE_API_KEY` are still accepted.
+   `gemini-flash-latest` always points to Google's current Flash model; to pin one, use a name from the list the check prints.
 4. Test it from `backend/` (the key is never printed):
    ```bash
    python -m scripts.check_llm
    ```
-   It lists the Flash models your key can use and asks one small question. You want to see `OK. The model answered:`.
+   It lists the Flash models your key can use and asks one small question. You want to see `OK. First text after ...s`.
+   If your setup fails, it tries the alternatives and tells you what to put in `.env`.
 5. **Restart the backend** (`Ctrl+C`, then `uvicorn app.main:app --port 8010`) and ask a question in the app.
 
-If it fails, the message names the problem: invalid key, quota used up, model not found (set `LLM_MODEL` to a name from the list), or no text returned.
+If it fails, the message names the problem: invalid key, quota used up, model not found (set `GEMINI_MODEL` to a name from the list), settings rejected, blocked, or no text returned.
 
 </details>
 
@@ -370,8 +372,8 @@ means your Gmail is not in Test users. New settings can take a few minutes to ap
 | `extension "vector" is not available` | pgvector is not installed for your Postgres version (step 0). |
 | `permission denied to create extension` | Run `CREATE EXTENSION vector;` in the `climate` database as a superuser (step 2). |
 | Every API call fails in the browser | The backend is not on port 8010, or `BACKEND_URL` in `frontend/.env.local` does not match. Restart `npm run dev` after changing it. |
-| Chat says "AI-written answers are switched off" | No key and not in demo mode: set `LLM_PROVIDER=mock` or add `LLM_API_KEY`, then restart the backend. |
-| Chat shows "model was not found" | Run `python -m scripts.check_llm` and set `LLM_MODEL` to a name it lists (or keep `gemini-flash-latest`). |
+| Chat says "AI-written answers are switched off" | No key and not in demo mode: set `LLM_PROVIDER=mock` or add `GEMINI_API_KEY`, then restart the backend. |
+| Chat shows "model was not found" | Run `python -m scripts.check_llm` and set `GEMINI_MODEL` to a name it lists (or keep `gemini-flash-latest`). |
 | "Use my location" says it could not name the place | The backend has no internet access to the reverse-geocoding service. Weather still works. |
 | `npm test` fails with "Cannot find native binding" | A known npm bug with optional packages: `rm -rf node_modules package-lock.json && npm install`. |
 | Port 3000 or 8010 already in use | Pick another: `npm run dev -- --port 3100`, `uvicorn ... --port 8011` (and update `BACKEND_URL`). |
@@ -396,9 +398,11 @@ means your Gmail is not in Test users. New settings can take a few minutes to ap
 |---|---|---|
 | `DATABASE_URL` | `postgresql+psycopg://climate:climate_dev@localhost:5433/climate` in code; `.env.example` uses port 5432 | PostgreSQL connection (psycopg 3 driver) |
 | `LLM_PROVIDER` | `gemini` | `gemini` or `mock` (offline demo mode) |
-| `LLM_API_KEY` | empty | Gemini API key |
-| `LLM_MODEL` | `gemini-flash-latest` | Gemini model name; the default alias tracks Google's current Flash model |
-| `LLM_MAX_OUTPUT_TOKENS` | `2048` | Output budget (includes hidden thinking tokens on newer models) |
+| `GEMINI_API_KEY` | empty | Gemini API key (`LLM_API_KEY` and `GOOGLE_API_KEY` also work) |
+| `GEMINI_MODEL` | `gemini-flash-latest` | Model name; the default alias tracks Google's current Flash model |
+| `GEMINI_API` | `interactions` | `interactions` (Google's recommended API, sent with `store=false`) or `generate_content` (older, still supported) |
+| `GEMINI_THINKING_LEVEL` | `low` | `minimal`, `low`, `medium` or `high`; empty uses the model default |
+| `GEMINI_MAX_OUTPUT_TOKENS` | `2048` | Output budget (includes hidden thinking tokens) |
 | `JWT_SECRET` | insecure dev value | **Set this** outside local development |
 | `COOKIE_SECURE` | `false` | Set `true` behind HTTPS |
 | `GOOGLE_CLIENT_ID` | empty | Enables Google sign-in verification |
