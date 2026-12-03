@@ -1,55 +1,25 @@
 @import "tailwindcss";
 
+/* Palette: white, blue and sky blue. Contrast measured (see DESIGN.md). */
 :root {
-  --bg: #f3f7f6;
-  --surface: #fbfdfc;
-  --ink: #1f3a34;
-  --muted: #4f6761;
-  --line: #d3dedb;
-  --primary: #256762;
-  --primary-hover: #1d524e;
+  --bg: #ffffff;
+  --surface: #f3f9fe;
+  --ink: #0b2545;
+  --muted: #4a6078;
+  --line: #d6e4f3;
+  --primary: #1d4ed8;
+  --primary-hover: #1741b0;
   --on-primary: #ffffff;
-  --accent: #e0714f;
-  --accent-text: #b8482a;
-  --sand: #e8dcc4;
-  --danger: #a32f1f;
-  --glass-bg: rgba(255, 255, 255, 0.58);
-  --glass-border: rgba(255, 255, 255, 0.75);
-  --glass-hi: rgba(255, 255, 255, 0.9);
-  --gloss: rgba(255, 255, 255, 0.65);
-  --glass-shadow: rgba(18, 60, 58, 0.35);
-  --blob-1: #7cc7bf;
-  --blob-2: #a9d3ea;
-  --blob-3: #f4c3a1;
-  --blob-opacity: 0.6;
+  --accent: #0284c7;
+  --accent-text: #0369a1;
+  --tint: #e0f2fe;
+  --danger: #b42318;
+  --panel-shadow: rgba(29, 78, 216, 0.22);
+  --blob-1: #bfdbfe;
+  --blob-2: #bae6fd;
+  --blob-3: #e0f2fe;
+  --blob-opacity: 0.75;
   color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0f1b1e;
-    --surface: #162428;
-    --ink: #e6efec;
-    --muted: #9db4ae;
-    --line: #2a3d42;
-    --primary: #5fb5ae;
-    --primary-hover: #7cc7bf;
-    --on-primary: #0f1b1e;
-    --accent: #f08a6a;
-    --accent-text: #f08a6a;
-    --sand: #2c2b23;
-    --danger: #f2998a;
-    --glass-bg: rgba(20, 38, 43, 0.55);
-    --glass-border: rgba(255, 255, 255, 0.13);
-    --glass-hi: rgba(255, 255, 255, 0.18);
-    --gloss: rgba(255, 255, 255, 0.12);
-    --glass-shadow: rgba(0, 0, 0, 0.6);
-    --blob-1: #1f7f78;
-    --blob-2: #1f4a78;
-    --blob-3: #8a4128;
-    --blob-opacity: 0.55;
-    color-scheme: dark;
-  }
 }
 
 @theme inline {
@@ -63,7 +33,7 @@
   --color-on-primary: var(--on-primary);
   --color-accent: var(--accent);
   --color-accent-text: var(--accent-text);
-  --color-sand: var(--sand);
+  --color-tint: var(--tint);
   --color-danger: var(--danger);
   --font-sans: var(--font-source-sans), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-fraunces), Georgia, serif;
@@ -173,10 +143,6 @@ html.js .text-reveal.is-visible .word {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-10px); }
 }
-@keyframes sheen {
-  0% { transform: translateX(-120%) skewX(-18deg); }
-  60%, 100% { transform: translateX(260%) skewX(-18deg); }
-}
 @keyframes rise {
   from { opacity: 0; transform: translateY(14px) scale(0.98); }
   to { opacity: 1; transform: none; }
@@ -196,38 +162,16 @@ html.js .text-reveal.is-visible .word {
 .aurora span:nth-child(2) { width: 40vw; height: 40vw; right: -10vw; top: 4vw; background: var(--blob-2); animation-duration: 32s; animation-delay: -8s; }
 .aurora span:nth-child(3) { width: 36vw; height: 36vw; left: 28vw; bottom: -16vw; background: var(--blob-3); animation-duration: 38s; animation-delay: -15s; }
 
-/* Frosted glass with a glossy highlight and a slow sheen sweep. */
-.glass {
+/* Flat white panel: thin blue-tinted border and a soft blue shadow. No transparency or blur. */
+.panel {
   position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(22px) saturate(1.6);
-  backdrop-filter: blur(22px) saturate(1.6);
-  border: 1px solid var(--glass-border);
+  background: #fff;
+  border: 1px solid var(--line);
   border-radius: 1.25rem;
-  box-shadow: inset 0 1px 0 var(--glass-hi), 0 24px 60px -28px var(--glass-shadow);
-}
-.glass::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(135deg, var(--gloss) 0%, transparent 42%);
-}
-.glass-sheen::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  width: 40%;
-  background: linear-gradient(90deg, transparent, var(--gloss), transparent);
-  animation: sheen 9s ease-in-out infinite;
+  box-shadow: 0 1px 2px rgba(11, 37, 69, 0.04), 0 14px 34px -20px var(--panel-shadow);
 }
 
-/* Buttons: a glossy primary and a glass ghost. */
+/* Buttons: a solid blue primary and a white outlined secondary. */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -236,28 +180,26 @@ html.js .text-reveal.is-visible .word {
   border-radius: 0.75rem;
   padding: 0.7rem 1.25rem;
   font-weight: 600;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
 }
 .btn:hover { transform: translateY(-1px); }
 .btn:active { transform: translateY(0); }
 .btn:disabled { opacity: 0.6; transform: none; cursor: not-allowed; }
 .btn-primary {
   color: var(--on-primary);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 78%, white) 0%, var(--primary) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 10px 24px -10px var(--primary);
+  background: var(--primary);
+  box-shadow: 0 8px 20px -10px var(--primary);
 }
-.btn-primary:hover { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 14px 30px -10px var(--primary); }
+.btn-primary:hover { background: var(--primary-hover); box-shadow: 0 12px 26px -10px var(--primary); }
 .btn-ghost {
-  color: var(--ink);
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  color: var(--primary);
+  background: #fff;
+  border: 1px solid var(--line);
 }
-.btn-ghost:hover { border-color: var(--ink); }
+.btn-ghost:hover { border-color: var(--primary); background: var(--surface); }
 
 .gradient-text {
-  background: linear-gradient(100deg, var(--primary), color-mix(in srgb, var(--accent) 85%, var(--primary)));
+  background: linear-gradient(100deg, var(--primary), var(--accent));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -265,7 +207,7 @@ html.js .text-reveal.is-visible .word {
 
 @media (prefers-reduced-motion: reduce) {
   html.js .reveal, html.js .text-reveal .word { opacity: 1 !important; transform: none !important; filter: none !important; animation: none !important; }
-  .aurora span, .glass-sheen::after { animation: none; }
+  .aurora span { animation: none; }
   .word-in, .rise { animation: none; }
 }
 
