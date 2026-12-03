@@ -52,7 +52,7 @@ const routeChatId = (pathname: string): number | null => {
 export function ChatView() {
   const pathname = usePathname();
   const routeId = routeChatId(pathname);
-  const { refreshChats, saved, selected } = useWorkspace();
+  const { refreshChats, saved, active: selected } = useWorkspace();
   const { user } = useAuth();
   const prefill = useSearchParams().get("q");
 
