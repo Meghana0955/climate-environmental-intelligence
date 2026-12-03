@@ -1,108 +1,381 @@
 # Climate Almanac
 
-A full-stack retrieval-augmented generation (RAG) app for environmental science.
-Ask questions about climate, air quality and sustainability; answers are built
-from a curated library, cite the passages they came from, and can include live
-weather and air quality for any city.
+**A full-stack, retrieval-augmented (RAG) assistant for climate and air-quality questions.**
+Ask a plain question, get an answer built only from a curated library of environmental science,
+see exactly which passages it came from, and add live weather and air quality for where you are.
 
-**Stack:** Next.js 16 · FastAPI · PostgreSQL + pgvector · Google Gemini · Open-Meteo
+<p align="center">
+  <img src="docs/screenshots/01-landing-hero.png" alt="Climate Almanac landing page with an animated example question" width="900">
+</p>
 
-## Features
+**Stack:** Next.js 16 · FastAPI · PostgreSQL + pgvector · Google Gemini · Open-Meteo, all on free tiers.
 
-- **Grounded Q&A with citations.** Questions are matched to passages by meaning
-  (vector search), answers stream in token by token, and every answer lists its
-  sources with a similarity percentage.
-- **Out-of-scope guard.** If nothing in the library is close enough to the
-  question, the app says so instead of calling the model and guessing.
-- **Accounts.** Email/password sign-up (argon2 hashing, httpOnly cookies, token
-  refresh) and Google sign-in. Chats and saved places are private to each user.
-- **Chat history.** Conversations persist with the sources each answer used.
-- **Live conditions.** Reads your device location by default (with permission) and falls
-  back to city search. Shows weather, UV, six pollutants, 24-hour charts, a PM2.5 band
-  against WHO guideline values, and plain-language health guidance. Save places and add
-  their live readings to a question.
-- **Animated, explanatory landing page.** Scroll-reveal sections walk through exactly how
-  an answer is made, with the real settings used by the code.
-- **Hybrid retrieval.** Vector search (meaning) is combined with Postgres full-text
-  search (exact terms, names, numbers) using weighted reciprocal rank fusion.
-- **Rate limiting.** Login is throttled per account and per IP; chat messages are
-  capped per user to protect the shared LLM quota.
-- **Admin library.** Admins upload `.txt`/`.md` files that are chunked, embedded and
-  searchable immediately (`python -m scripts.make_admin you@example.com` grants the role).
-- **Works without an LLM key.** Retrieval and sources still work; the app explains
-  how to enable AI-written answers.
+---
 
-## Architecture
+## Contents
+
+1. [What this project is](#what-this-project-is)
+2. [Screenshots](#screenshots)
+3. [The outcome](#the-outcome)
+4. [How it works](#how-it-works)
+5. [Tech stack](#tech-stack)
+6. [Run it yourself (clone, install, run)](#run-it-yourself-clone-install-run)
+7. [Using the app](#using-the-app)
+8. [Configuration reference](#configuration-reference)
+9. [API overview](#api-overview)
+10. [Project structure](#project-structure)
+11. [Testing and evaluation](#testing-and-evaluation)
+12. [Design decisions](#design-decisions-and-why)
+13. [Security and privacy](#security-and-privacy)
+14. [Limitations](#limitations)
+15. [Deployment](#deployment)
+16. [Roadmap](#roadmap)
+
+---
+
+## What this project is
+
+General-purpose chatbots answer from memory and can sound confident while being wrong. This project
+takes the opposite approach for a narrow topic:
+
+1. **Search first.** Your question is matched, by meaning and by exact keywords, against a library of
+   documents on climate change, greenhouse gases, air quality, particulate matter, extreme weather,
+   environmental health and sustainability.
+2. **Answer only from what was found.** The language model is instructed to use only those passages,
+   to say so when they are not enough, and to cite file names. If nothing in the library is close
+   enough to the question, the app refuses politely and **does not call the model at all**.
+3. **Show the receipts.** Every answer lists the passages it used, with how closely each matched,
+   and stores them with the answer so history keeps its citations.
+4. **Add the present moment.** Optionally, live temperature, wind, UV and air quality for a chosen place
+   (by default, the visitor's own location) are fetched from Open-Meteo and labelled separately from library facts.
+
+Around that core sits a complete product: accounts with email/password and Google sign-in, private chat
+history, a live conditions dashboard with health guidance, an admin page to grow the library, rate
+limiting, and an animated landing page that explains every step of the pipeline.
+
+It was built as a portfolio project to practise the full path from data to deployment:
+retrieval quality measured instead of assumed, security done properly, and honest limits.
+
+---
+
+## Screenshots
+
+> **Please read the note under the chat screenshots.** The answer text in two of the chat screenshots is an
+> illustrative, hand-written sample, because no LLM API key was used for the screenshots.
+
+### Landing page
+
+An animated explainer: a replayable demo of a real question, then eight steps showing exactly how an answer
+is made, how live data is fetched, the measured search quality, security, the tech stack, and honest limits.
+Sections reveal as you scroll and headlines reveal word by word.
+
+| | |
+|---|---|
+| ![Landing hero with the animated demo](docs/screenshots/01-landing-hero.png) | ![How an answer is made](docs/screenshots/02-landing-how-it-works.png) |
+| **Hero** with a scripted example of the pipeline | **How an answer is made**, eight steps |
+| ![Pipeline steps with real settings](docs/screenshots/03-landing-pipeline-steps.png) | ![Live data explainer](docs/screenshots/04-landing-live-data.png) |
+| **Pipeline details**: real settings from the code | **Live data**: where the weather comes from |
+| ![Measured search quality](docs/screenshots/05-landing-evidence.png) | ![Security and privacy](docs/screenshots/06-landing-security.png) |
+| **Evidence**: measured, with the caveats stated | **Security and privacy** |
+
+### Sign in and sign up
+
+Email and password, with a strength guide on sign-up and a show/hide toggle. A "Continue with Google" button
+appears when a Google client ID is configured.
+
+| Sign in | Sign up |
+|---|---|
+| ![Sign in page](docs/screenshots/07-sign-in.png) | ![Sign up page](docs/screenshots/08-sign-up.png) |
+
+### Chat
+
+| Empty state | Answer with live readings |
+|---|---|
+| ![Chat empty state with suggestions that use live readings](docs/screenshots/13-chat-empty.png) | ![A cited answer that includes a live air-quality reading](docs/screenshots/14-chat-answer.png) |
+| Greets you and suggests questions that use your location | An LLM-style answer with citations and live PM2.5 |
+
+| Sources expanded | Demo-mode answer |
+|---|---|
+| ![Expanded sources with match percentages](docs/screenshots/15-chat-sources.png) | ![Real demo-mode output](docs/screenshots/16-chat-library-answer.png) |
+| Each passage used, with file, category and match % | Genuine output of the built-in offline demo mode |
+
+> **About the chat screenshots (important).**
+> - **Retrieval is real:** the passages, file names and match percentages come from the actual search.
+> - **Live readings are real:** the temperature and air-quality numbers were fetched from Open-Meteo at capture time.
+> - **The answer text in "Answer with live readings" and "Sources expanded" is a hand-written sample**
+>   in the style of an LLM response. It was swapped in only for the screenshot (keeping the real sources and numbers),
+>   because no Gemini API key was used. Its statements are taken from the library's own text.
+> - **"Demo-mode answer" is genuine, unedited output** of `LLM_PROVIDER=mock` (see below). It does not call a language model:
+>   it quotes the most relevant complete sentences from the retrieved passages, cites them, and says so.
+>
+> With a real `LLM_API_KEY`, Gemini writes the answer and streams it word by word.
+
+### Live conditions dashboard
+
+Reads the browser's location by default (with permission), falls back to city search, and shows weather, UV,
+six pollutants, 24-hour charts, a PM2.5 band against WHO guideline values, and plain-language guidance.
+The hero's sky changes with the weather and time of day.
+
+| Hero (your location) | Air quality |
+|---|---|
+| ![Dashboard hero with a sky that matches the weather](docs/screenshots/09-dashboard-hero.png) | ![PM2.5 and PM10 on guideline bands plus other pollutants](docs/screenshots/10-dashboard-air-quality.png) |
+| **Guidance and shortcuts** | **24-hour trends** |
+| ![What the readings mean, with ask-the-assistant shortcuts](docs/screenshots/11-dashboard-guidance.png) | ![Temperature and PM2.5 charts with the WHO guideline](docs/screenshots/12-dashboard-trends.png) |
+
+### Admin library
+
+Admins upload `.txt` or `.md` files; they are chunked, embedded and searchable immediately.
+
+![Admin library page listing the documents](docs/screenshots/17-admin-library.png)
+
+### On a phone
+
+<p>
+  <img src="docs/screenshots/18-mobile-landing.png" alt="Mobile landing page" width="260">
+  <img src="docs/screenshots/19-mobile-dashboard.png" alt="Mobile dashboard" width="260">
+  <img src="docs/screenshots/20-mobile-chat.png" alt="Mobile chat" width="260">
+</p>
+
+*Screenshots were captured by scripting Google Chrome (Playwright) against a production build running in demo mode,
+with the location set to Chennai.*
+
+---
+
+## The outcome
+
+What you get when you run this project, and what was actually measured.
+
+| Area | Result |
+|---|---|
+| **Product** | A working, signed-in web app: chat with citations, history, saved places, live dashboard, admin upload, animated landing page, responsive down to phone width. |
+| **Retrieval quality** | On 33 hand-written questions: the correct passage is ranked **#1 in 75.8%** of cases, in the **top 3 in 93.9%**, in the **top 5 in 97.0%** (mean reciprocal rank 0.851). Meaning-only search scored 69.7% / 90.9% / 97.0% (MRR 0.818). |
+| **Safety behaviour** | Out-of-scope questions are refused without calling the model; the model is told to answer only from retrieved context. |
+| **Automated tests** | **57 backend tests** (auth, rate limiting, retrieval, chat streaming, admin, geocoding, demo LLM) and **9 frontend unit tests** (weather and guidance logic), plus lint, type-check and a production build, all passing. |
+| **Cost** | Designed for free tiers: Vercel, Render, Neon, Gemini free tier, Open-Meteo. No card needed. |
+| **Footprint** | The library is 7 documents (62 passages, 384-number embeddings). Embeddings run locally on ONNX, no PyTorch. |
+
+**How to read the search numbers.** The test set is small (one question is about 3 points) and the keyword weight
+was chosen by comparing two values on the same set, so the gain from adding keyword search is *encouraging, not proven*.
+Merging the two searches with equal weight did not beat meaning-only at rank 1, which is why the weighting exists.
+Reproduce it with `python -m scripts.eval_retrieval --mode vector` and `--mode hybrid`.
+
+**What was not done:** Docker images, CI, and a live deployment (a step-by-step guide exists, see [Deployment](#deployment)).
+Streaming from a real Gemini key was not exercised for the screenshots; that code path is covered by tests with mocks.
+
+---
+
+## How it works
 
 ```
 Browser ──► Next.js (App Router, TypeScript, Tailwind)
-              │   /api/* rewritten to the backend (same-origin, first-party cookies)
+              │   /api/* is rewritten to the backend: same origin, first-party cookies
               ▼
             FastAPI ──► PostgreSQL + pgvector   users, chats, messages, saved places,
-              │                                  documents, chunks (vector(384), HNSW)
-              ├──► fastembed (all-MiniLM-L6-v2, ONNX, runs locally)
-              ├──► Google Gemini (streamed generation, free tier)
-              └──► Open-Meteo (geocoding, weather, air quality — no key)
+              │                                  documents, chunks (vector(384) + full-text)
+              ├──► fastembed (all-MiniLM-L6-v2, ONNX, local)
+              ├──► Google Gemini (streamed generation)   [or demo mode]
+              └──► Open-Meteo (weather, air quality, city search)
 ```
 
-Request path for a question: embed the question → cosine search in pgvector →
-(optional) fetch live readings → build a grounded prompt → stream the Gemini
-response over server-sent events → store the answer with its sources.
+**The path of one question**
 
-## Run it locally (macOS)
+1. **Ask.** `POST /api/chats/{id}/messages` with your session cookie. Limited to 12 per minute and 150 per day per user.
+2. **Embed.** The question becomes 384 numbers capturing its meaning (runs on our server).
+3. **Search twice.** Meaning search (pgvector cosine distance, HNSW index) and keyword search (Postgres full-text, GIN index), top 20 each.
+4. **Merge.** Weighted reciprocal rank fusion: `score = weight / (60 + rank)`, keyword weight 0.5. Keep the best 5 passages (about 600 characters each, 100 overlap).
+5. **Decide.** If the best passage's cosine similarity is below 0.30, refuse and stop: no model call.
+6. **Add live data (optional).** Current weather and air quality for the chosen place are attached and labelled live.
+7. **Generate.** Gemini (temperature 0.2, up to 1,024 tokens) is told to use only the context, say when it is insufficient, keep live data separate, and cite files.
+8. **Stream and save.** Words stream back as server-sent events; the answer and its sources are stored together.
 
-Prerequisites: Python 3.12, Node 20+, PostgreSQL 15+ with the
-[pgvector](https://github.com/pgvector/pgvector) extension (`brew install pgvector`
-and a Postgres version it supports).
+---
+
+## Tech stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4, Recharts, lucide-react | App Router, typed UI; `/api` proxy keeps cookies first-party |
+| Backend | FastAPI, Python 3.12, SQLAlchemy 2, Alembic, Pydantic | Typed, tested, auto-documented API with migrations |
+| Database | PostgreSQL 15+ with **pgvector** | One database for relational data and vectors |
+| Embeddings | fastembed (`all-MiniLM-L6-v2`, ONNX) | Same model as sentence-transformers without PyTorch |
+| LLM | Google Gemini via `google-genai` | Free tier; swappable provider; offline demo mode |
+| Live data | Open-Meteo (weather, air quality, geocoding) | Free, keyless |
+| Auth | argon2id, JWT in httpOnly cookies, Google ID-token verification | See [Security](#security-and-privacy) |
+| Tests | pytest, Vitest | Backend and frontend logic |
+
+---
+
+## Run it yourself (clone, install, run)
+
+This guide was verified on **macOS (Apple silicon)** with Python 3.12 and Node 24. Linux should work the same way;
+on Windows use WSL2 (not tested).
+
+### 0. What you need
+
+- **Git**, **Python 3.12**, **Node.js 20+** and npm
+- **PostgreSQL 15 or newer with the [pgvector](https://github.com/pgvector/pgvector) extension**
+- No API keys are required to try it: demo mode works offline (step 3).
+
+<details>
+<summary><b>Installing PostgreSQL with pgvector</b></summary>
+
+- **macOS (Homebrew):** `brew install postgresql@18 pgvector && brew services start postgresql@18`
+  (pgvector from Homebrew supports PostgreSQL 17 and 18; use a matching version).
+- **Ubuntu/Debian:** `sudo apt install postgresql postgresql-contrib` then `sudo apt install postgresql-<version>-pgvector`
+  (for example `postgresql-16-pgvector`).
+- **Any platform:** see the pgvector README for other options.
+- If something already uses port 5432, start Postgres on another port and put that port in `DATABASE_URL` below.
+
+</details>
+
+### 1. Clone
 
 ```bash
-# 1. Database (adjust the port/user to your install)
-createdb climate && psql climate -c "CREATE EXTENSION vector"
+git clone https://github.com/Meghana0955/climate-environmental-intelligence.git
+cd climate-environmental-intelligence
+```
 
-# 2. Backend
+### 2. Create the database
+
+Run as a Postgres superuser (often `postgres`, or your own user on macOS Homebrew). Add `-p <port>` if your port is not 5432.
+
+```bash
+psql -d postgres -c "CREATE ROLE climate WITH LOGIN PASSWORD 'climate_dev';"
+psql -d postgres -c "CREATE DATABASE climate OWNER climate;"
+psql -d climate  -c "CREATE EXTENSION vector;"
+```
+
+### 3. Start the backend
+
+```bash
 cd backend
-python3.12 -m venv .venv && source .venv/bin/activate
+python3.12 -m venv .venv
+source .venv/bin/activate                 # Windows (WSL): same; plain Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
-cp .env.example .env            # set DATABASE_URL, JWT_SECRET, optionally LLM_API_KEY
-alembic upgrade head            # create tables
-python -m scripts.ingest        # embed the knowledge base into Postgres
-uvicorn app.main:app --port 8010
 
-# 3. Frontend (new terminal)
+cp .env.example .env
+```
+
+Open `backend/.env` and set at least:
+
+```ini
+# Match your Postgres port if it is not 5432
+DATABASE_URL=postgresql+psycopg://climate:climate_dev@localhost:5432/climate
+
+# Easiest start, no API key needed: answers are quoted from the retrieved passages
+LLM_PROVIDER=mock
+
+# Or, for real AI-written answers, use Gemini (free key: https://aistudio.google.com/app/apikey)
+# LLM_PROVIDER=gemini
+# LLM_API_KEY=your_key_here
+
+# Any long random string, e.g. the output of:  openssl rand -hex 32
+JWT_SECRET=change-me
+```
+
+Create the tables, load the library, and start the API:
+
+```bash
+alembic upgrade head            # creates the tables and the vector extension
+python -m scripts.ingest        # embeds the 7 documents (62 passages); downloads a ~90 MB model on first run
+uvicorn app.main:app --port 8010
+```
+
+Check it: open http://localhost:8010/health (should return `{"status":"ok",...}`) and http://localhost:8010/docs for the interactive API.
+
+### 4. Start the frontend
+
+In a **second terminal**, from the repository root:
+
+```bash
 cd frontend
 npm install
-cp .env.example .env.local      # BACKEND_URL defaults to http://127.0.0.1:8010
+cp .env.example .env.local      # BACKEND_URL already points to http://127.0.0.1:8010
 npm run dev                     # http://localhost:3000
 ```
 
-Optional keys (both free):
-- `LLM_API_KEY` — Gemini key from https://aistudio.google.com/app/apikey
-- `GOOGLE_CLIENT_ID` and `NEXT_PUBLIC_GOOGLE_CLIENT_ID` — OAuth Web client ID from
-  Google Cloud Console, for the Google sign-in button.
+### 5. Open the app
 
-## Tests
+Go to **http://localhost:3000**, click **Create account**, and register with any email and an 8+ character password.
+You land in the chat. Try a suggested question, open **Live conditions** and allow location access (or search a city).
 
-```bash
-cd backend && pytest        # 50 tests; DB tests use a separate `climate_test` database
-cd frontend && npm test && npm run lint && npx tsc --noEmit && npm run build
-```
+### 6. Optional extras
 
-## Retrieval evaluation
+| Want | Do this |
+|---|---|
+| **Real AI answers** | Set `LLM_PROVIDER=gemini` and `LLM_API_KEY` in `backend/.env`, then restart the backend. Check the model name in AI Studio and set `LLM_MODEL` if the default is unavailable. |
+| **Admin page (upload documents)** | Register first, then in `backend/`: `python -m scripts.make_admin you@example.com`, and refresh. A **Library** link appears. |
+| **Google sign-in** | Create an OAuth Web client in Google Cloud Console, add `http://localhost:3000` as an authorized JavaScript origin, then set `GOOGLE_CLIENT_ID` (backend `.env`) and `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (frontend `.env.local`). |
+| **Run the tests** | See [Testing and evaluation](#testing-and-evaluation). |
 
-`python -m scripts.eval_retrieval --mode vector|hybrid` scores retrieval on 33 labelled
-questions (`backend/eval/retrieval_eval.json`). Each question has a phrase that must
-appear in a retrieved passage; the script checks every phrase exists in the corpus.
+### Troubleshooting
 
-| Mode | hit-rate@1 | hit-rate@3 | hit-rate@5 | MRR |
-|---|---|---|---|---|
-| Vector only | 69.7% | 90.9% | 97.0% | 0.818 |
-| Hybrid (keyword weight 0.5) | 75.8% | 93.9% | 97.0% | 0.851 |
+| Symptom | Likely fix |
+|---|---|
+| `connection refused` / cannot connect to the database | Postgres is not running, or `DATABASE_URL` has the wrong port. |
+| `extension "vector" is not available` | pgvector is not installed for your Postgres version (step 0). |
+| `permission denied to create extension` | Run `CREATE EXTENSION vector;` in the `climate` database as a superuser (step 2). |
+| Every API call fails in the browser | The backend is not on port 8010, or `BACKEND_URL` in `frontend/.env.local` does not match. Restart `npm run dev` after changing it. |
+| Chat says "AI-written answers are switched off" | No key and not in demo mode: set `LLM_PROVIDER=mock` or add `LLM_API_KEY`. |
+| "Use my location" says it could not name the place | The backend has no internet access to the reverse-geocoding service. Weather still works. |
+| `npm test` fails with "Cannot find native binding" | A known npm bug with optional packages: `rm -rf node_modules package-lock.json && npm install`. |
+| Port 3000 or 8010 already in use | Pick another: `npm run dev -- --port 3100`, `uvicorn ... --port 8011` (and update `BACKEND_URL`). |
 
-Read this with care: the set is small (one question is ~3 points), and the keyword
-weight was chosen by comparing 1.0 vs 0.5 on this same set, so the gain is indicative,
-not proven. An unweighted hybrid scored the same as vector at rank 1 (69.7%), which is
-why the weighting exists. The remaining misses at rank 5 are different questions in
-each mode.
+---
+
+## Using the app
+
+1. **Ask a question.** Click a suggestion or type your own. Answers cite their sources; expand **Sources** to read the passages and match percentages.
+2. **Add live readings.** Under the message box, choose a place in **Live readings**. By default it is your current location.
+3. **Open Live conditions.** See weather, UV, pollutants, charts and guidance. **Save place** to keep a city; saved places show live cards.
+4. **Hand a question over.** The "Ask the assistant" shortcuts on the dashboard open a chat with a question about the current readings.
+5. **Come back later.** Your conversations are listed in the sidebar with their sources.
+
+---
+
+## Configuration reference
+
+**Backend** (`backend/.env`, see `backend/.env.example`)
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DATABASE_URL` | `postgresql+psycopg://climate:climate_dev@localhost:5433/climate` in code; `.env.example` uses port 5432 | PostgreSQL connection (psycopg 3 driver) |
+| `LLM_PROVIDER` | `gemini` | `gemini` or `mock` (offline demo mode) |
+| `LLM_API_KEY` | empty | Gemini API key |
+| `LLM_MODEL` | `gemini-3.6-flash` | Gemini model name (verify it in AI Studio) |
+| `JWT_SECRET` | insecure dev value | **Set this** outside local development |
+| `COOKIE_SECURE` | `false` | Set `true` behind HTTPS |
+| `GOOGLE_CLIENT_ID` | empty | Enables Google sign-in verification |
+| `CORS_ORIGINS` | `["http://localhost:3000"]` | JSON list of allowed browser origins |
+| `MIN_SIMILARITY` | `0.3` | Below this, a question is refused without calling the model |
+| `RATE_LIMIT_ENABLED` | `true` | In-memory rate limiting |
+| `TRUSTED_PROXY_HOPS` | `0` | Number of proxies that append to `X-Forwarded-For` |
+| `ACCESS_TOKEN_MINUTES` / `REFRESH_TOKEN_DAYS` | `30` / `14` | Session lifetimes |
+| `KNOWLEDGE_BASE_DIR` | `<repo>/data` | Folder of `.txt` files for `scripts.ingest` |
+
+**Frontend** (`frontend/.env.local`)
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `BACKEND_URL` | `http://127.0.0.1:8010` | Where `/api/*` is proxied. Read at build time. |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | empty | Shows the Google button when set |
+
+---
+
+## API overview
+
+All routes are under `/api` except `/health`. Interactive docs: `/docs`.
+
+| Area | Endpoints |
+|---|---|
+| Auth | `POST /auth/register`, `/auth/login`, `/auth/google`, `/auth/refresh`, `/auth/logout`; `GET /auth/me` |
+| Chat | `GET/POST /chats`; `PATCH/DELETE /chats/{id}`; `GET /chats/{id}/messages`; `POST /chats/{id}/messages` (server-sent events: `sources`, `token`, `done` or `error`) |
+| Places | `GET/POST /locations`; `DELETE /locations/{id}` |
+| Search | `GET /search?q=&top_k=&mode=vector` or `hybrid` |
+| Live data | `GET /geocode`, `/geocode/reverse`, `/weather/current`, `/weather/hourly`, `/air-quality/current`, `/air-quality/hourly` |
+| Admin | `GET/POST /admin/documents`; `DELETE /admin/documents/{id}` (admin role) |
+
+---
 
 ## Project structure
 
@@ -110,68 +383,103 @@ each mode.
 backend/
   app/api/        routes: auth, chats (SSE), locations, search, weather, admin
   app/core/       settings, password hashing + JWT, rate limiter
-  app/db/         engine, session dependency
-  app/models/     SQLAlchemy models (users, chats, messages, locations, documents, chunks)
-  app/services/   embeddings, retriever (hybrid), ingestion, LLM, Open-Meteo, Google token check
-  alembic/        migrations (pgvector tables, users, chat + locations, full-text column)
+  app/db/         engine and session dependency
+  app/models/     SQLAlchemy models (users, chats, messages, places, documents, chunks)
+  app/services/   embeddings, retriever (hybrid), ingestion, LLM (+ demo mode), Open-Meteo clients
+  alembic/        migrations
   scripts/        ingest, make_admin, eval_retrieval
-  eval/           labelled questions for retrieval evaluation
-  tests/
+  eval/           labelled questions for the retrieval evaluation
+  tests/          pytest suite
 frontend/
-  src/app/        landing, (auth) login/register, (app) chat + dashboard
-  src/components/ ChatView, Sidebar, DashboardView, TrendChart, SourceList …
-  src/lib/        api client (refresh + SSE), auth and workspace context
-  DESIGN.md       palette, type scale and measured contrast
-data/             knowledge base (.txt)
+  src/app/        landing, (auth) sign in/up, (app) chat, dashboard, admin
+  src/components/ chat, dashboard, landing sections, motion helpers
+  src/lib/        API client (token refresh, SSE), auth + workspace state, weather logic (+ tests)
+  DESIGN.md       palette, type and measured contrast
+data/             the knowledge base (7 .txt documents)
+docs/screenshots/ images used in this README
+DEPLOYMENT.md     step-by-step Vercel + Render + Neon guide
 ```
+
+---
+
+## Testing and evaluation
+
+```bash
+# Backend (from backend/, venv active). DB tests use a separate database:
+psql -d postgres -c "CREATE DATABASE climate_test OWNER climate;"
+psql -d climate_test -c "CREATE EXTENSION vector;"
+pytest                                   # 57 tests; set TEST_DATABASE_URL if your port or credentials differ
+
+# Retrieval evaluation (needs the ingested database)
+python -m scripts.eval_retrieval --mode vector
+python -m scripts.eval_retrieval --mode hybrid --misses
+
+# Frontend (from frontend/)
+npm test                                 # 9 unit tests
+npm run lint && npx tsc --noEmit && npm run build
+```
+
+Tests that need a database skip themselves if none is available. External services (Gemini, Open-Meteo) are mocked.
+
+**Retrieval evaluation results** (33 labelled questions, `backend/eval/retrieval_eval.json`)
+
+| Mode | hit-rate@1 | hit-rate@3 | hit-rate@5 | MRR |
+|---|---|---|---|---|
+| Vector only | 69.7% | 90.9% | 97.0% | 0.818 |
+| Hybrid (keyword weight 0.5) | 75.8% | 93.9% | 97.0% | 0.851 |
+
+---
 
 ## Design decisions (and why)
 
-- **pgvector instead of a separate vector database.** One Postgres holds relational
-  data and embeddings, so there is one thing to deploy, back up and query. At this
-  corpus size an HNSW index is more than enough.
-- **fastembed instead of sentence-transformers.** Same MiniLM model and 384
-  dimensions, but on ONNX without PyTorch: a much smaller image and faster cold start
-  on a free tier.
-- **Same-origin API via Next.js rewrites.** Auth cookies stay first-party, so there
-  is no CORS or `SameSite=None` complexity.
-- **httpOnly cookie sessions, not tokens in localStorage.** Scripts cannot read them
-  (XSS-resistant). A short-lived access token plus a refresh token scoped to the
-  refresh path limits what a leaked cookie can do.
-- **Google ID-token verification in the backend.** The frontend sends Google's
-  credential; the backend validates signature, audience and expiry, then issues the
-  same session as password login, so there is a single session system. An existing
-  password account with the same verified email is linked rather than duplicated.
-- **Login does equal work for unknown emails** and returns one generic error, so it
-  does not reveal which addresses are registered.
-- **Strict grounding plus a similarity threshold.** The prompt restricts answers to
-  retrieved context, and low-similarity questions skip the model entirely. This trades
-  breadth for trust.
-- **Weighted rank fusion, not score mixing.** Cosine similarity and Postgres text
-  rank are on different scales, so only ranks are combined. Postgres ranking has no
-  inverse-document-frequency term, which is why keyword hits are down-weighted.
-- **Hand-rolled in-memory rate limiter.** Small and easy to test; exact for one
-  instance. With several instances the store would move to Redis (same interface).
-- **Location privacy.** The browser's location is read only on request and cached in that
-  browser (never stored on the server unless you save a place). To name the place, the
-  backend sends just the coordinates to BigDataCloud's keyless reverse-geocoding endpoint;
-  if it is unavailable the app shows "Your location" and weather still works.
-- **SSE over WebSockets.** Answers flow one way; server-sent events are simpler and
-  work through standard proxies.
+- **pgvector instead of a separate vector database.** One Postgres holds relational data and embeddings: one thing to deploy and back up.
+- **fastembed instead of sentence-transformers.** Same model and dimensions without PyTorch: a small image and fast cold start on a free tier.
+- **Hybrid search with weighted rank fusion.** Cosine similarity and text rank are on different scales, so only ranks are combined. Postgres ranking has no inverse-document-frequency term, so keyword hits are down-weighted.
+- **Strict grounding plus a similarity threshold.** Trades breadth for trust, and saves model calls on off-topic questions.
+- **Same-origin API via Next.js rewrites.** Auth cookies stay first-party; no CORS or `SameSite=None` complexity.
+- **httpOnly cookie sessions, not localStorage tokens.** Scripts cannot read them.
+- **Google ID-token verification in the backend.** One session system for both sign-in methods; an existing account with the same verified email is linked, not duplicated.
+- **Server-sent events over WebSockets.** Answers flow one way; SSE is simpler and proxy-friendly.
+- **Hand-rolled in-memory rate limiter.** Small and easy to test; exact for one instance (swap the store for Redis to scale).
+- **Offline demo mode.** `LLM_PROVIDER=mock` lets anyone run the full flow with no key.
+
+---
+
+## Security and privacy
+
+- **Passwords:** only an argon2id hash is stored. Logging in with an unknown email does equal work and returns the same message as a wrong password.
+- **Sessions:** httpOnly cookies: a 30-minute access token and a 14-day refresh token scoped to the refresh endpoint. A refresh token cannot be used as an access token.
+- **Google sign-in:** signature, audience and expiry are verified, and the email must be verified.
+- **Rate limits:** login 8 per minute per account and 30 per minute per IP; chat 12 per minute and 150 per day per user.
+- **Isolation:** every chat and saved place belongs to one account; other users' items return "not found".
+- **What leaves your server:** your question and the retrieved passages go to Gemini (unless in demo mode); coordinates go to Open-Meteo for weather and to a free reverse-geocoding service (BigDataCloud) only to name the place. The browser's location is cached in that browser and stored on the server only if you save a place. No analytics or ad trackers.
+
+---
 
 ## Limitations
 
-- The library is small (7 documents, ~60 chunks), so coverage is narrow by design.
+- The library is small (7 documents, 62 passages), so coverage is narrow by design; uncovered topics are declined.
+- The retrieval test set is small and written by the author. Treat the percentages as indicative.
+- Air-quality bands follow WHO guideline values and are illustrative; check your local authority for official AQI. Health tips are general guidance, not medical advice.
 - The rate limiter is per process, so it is exact only for a single instance.
 - Uploads accept plain text and Markdown only (no PDF parsing).
-- Retrieval quality was measured on a small hand-written set (see above).
-- Not deployed yet; Docker files and CI are still to be added.
+- On free hosting, the first request after a quiet period can take about a minute.
+- Tested on macOS; Linux and Windows (WSL) instructions are untested.
+
+---
+
+## Deployment
+
+Not deployed yet. [`DEPLOYMENT.md`](DEPLOYMENT.md) is a step-by-step guide for Vercel (frontend), Render (backend) and Neon
+(PostgreSQL with pgvector), with the exact environment variables, post-deploy checks and the known risks.
 
 ## Roadmap
 
-1. Dockerfile, GitHub Actions CI, and deployment (Vercel, Render, Neon).
-2. Larger knowledge base and evaluation set; PDF uploads.
+1. Dockerfile, GitHub Actions CI, and a live deployment.
+2. A larger knowledge base and evaluation set; PDF uploads.
+3. Frontend component and end-to-end tests.
 
 ## Data sources
 
-Live weather, air quality and geocoding from [Open-Meteo](https://open-meteo.com/).
+Live weather, air quality and geocoding from [Open-Meteo](https://open-meteo.com/). Place names for coordinates from
+[BigDataCloud](https://www.bigdatacloud.com/)'s free reverse-geocoding client endpoint.
