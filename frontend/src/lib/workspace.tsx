@@ -28,18 +28,22 @@ export const placeFromGeo = (g: GeoResult): Place => ({
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [chats, setChats] = useState<Chat[]>([]);
   const [saved, setSaved] = useState<SavedLocation[]>([]);
-  const [selected, setSelected] = useState<Place | null>(null);
+  // Only rendered after sign-in resolves on the client, so reading storage here is safe.
+  const [selected, setSelected] = useState<Place | null>(() => {
+    try {
+      const raw = localStorage.getItem(SELECTED_KEY);
+      return raw ? (JSON.parse(raw) as Place) : null;
+    } catch {
+      return null; // storage unavailable or corrupted: start with no selection
+    }
+  });
 
   const refreshChats = useCallback(async () => setChats(await api<Chat[]>("/api/chats")), []);
 
   useEffect(() => {
-    void refreshChats().catch(() => {});
+    api<Chat[]>("/api/chats").then(setChats).catch(() => {});
     api<SavedLocation[]>("/api/locations").then(setSaved).catch(() => {});
-    try {
-      const raw = localStorage.getItem(SELECTED_KEY);
-      if (raw) setSelected(JSON.parse(raw));
-    } catch { /* storage unavailable: start with no selection */ }
-  }, [refreshChats]);
+  }, []);
 
   const select = useCallback((p: Place | null) => {
     setSelected(p);

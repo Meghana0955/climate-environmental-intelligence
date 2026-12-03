@@ -40,33 +40,50 @@ export function ChatView() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [liveKey, setLiveKey] = useState("");
-  const abortRef = useRef<AbortController | null>(null);
-  const justCreated = useRef<number | null>(null);
+  const [liveOverride, setLiveOverride] = useState<string | null>(null);
+  const [trackedRoute, setTrackedRoute] = useState<number | null>(routeId);
+  const [ownedChat, setOwnedChat] = useState<number | null>(null);
+  const abortRef = useRef<{ controller: AbortController; chatId: number } | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const placeKey = (p: { latitude: number; longitude: number }) => `${p.latitude},${p.longitude}`;
   const places = [...saved, ...(selected && !saved.some((s) => placeKey(s) === placeKey(selected)) ? [selected] : [])];
 
-  // Default the live-data choice to the place picked on the dashboard.
-  useEffect(() => { if (selected) setLiveKey(placeKey(selected)); }, [selected]);
+  // Defaults to the place picked on the dashboard until the user chooses otherwise.
+  const liveKey = liveOverride ?? (selected ? placeKey(selected) : "");
 
-  // Load history when the route points at a chat (skipped for a chat we just created).
+  // Switching to a different conversation clears the view during render (React's
+  // recommended pattern) unless it is the chat this view just created itself.
+  if (routeId !== trackedRoute) {
+    setTrackedRoute(routeId);
+    if (routeId !== ownedChat) {
+      setOwnedChat(null);
+      setTurns([]);
+      setLoadError(null);
+    }
+  }
+
+  // Cancel a stream that belongs to a conversation we have navigated away from.
   useEffect(() => {
-    if (routeId === null) { setTurns([]); setLoadError(null); return; }
-    if (justCreated.current === routeId) { justCreated.current = null; return; }
-    abortRef.current?.abort();
-    setBusy(false);
-    setLoadError(null);
-    api<Message[]>(`/api/chats/${routeId}/messages`)
-      .then((ms) =>
-        setTurns(ms.map((m) => ({ key: `m${m.id}`, role: m.role, content: m.content, sources: m.sources ?? [] }))),
-      )
-      .catch(() => setLoadError("This conversation could not be loaded."));
+    const running = abortRef.current;
+    if (running && running.chatId !== routeId) running.controller.abort();
   }, [routeId]);
 
+  // Load history for an existing conversation.
+  useEffect(() => {
+    if (routeId === null || ownedChat === routeId) return;
+    let cancelled = false;
+    api<Message[]>(`/api/chats/${routeId}/messages`)
+      .then((ms) => {
+        if (!cancelled)
+          setTurns(ms.map((m) => ({ key: `m${m.id}`, role: m.role, content: m.content, sources: m.sources ?? [] })));
+      })
+      .catch(() => { if (!cancelled) setLoadError("This conversation could not be loaded."); });
+    return () => { cancelled = true; };
+  }, [routeId, ownedChat]);
+
   useEffect(() => { bottomRef.current?.scrollIntoView({ block: "end" }); }, [turns]);
-  useEffect(() => () => abortRef.current?.abort(), []);
+  useEffect(() => () => abortRef.current?.controller.abort(), []);
 
   const patchLast = (fn: (t: Turn) => Turn) =>
     setTurns((ts) => ts.map((t, i) => (i === ts.length - 1 ? fn(t) : t)));
@@ -82,7 +99,8 @@ export function ChatView() {
       if (chatId === null) {
         const chat = await api<Chat>("/api/chats", { method: "POST", json: {} });
         chatId = chat.id;
-        justCreated.current = chat.id;
+        setOwnedChat(chat.id);
+        setTrackedRoute(chat.id);
         window.history.replaceState(null, "", `/chat/${chat.id}`);
       }
     } catch {
@@ -99,7 +117,7 @@ export function ChatView() {
 
     const place = places.find((p) => placeKey(p) === liveKey);
     const controller = new AbortController();
-    abortRef.current = controller;
+    abortRef.current = { controller, chatId };
     try {
       await streamAnswer(
         chatId,
@@ -188,7 +206,7 @@ export function ChatView() {
             className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 outline-none placeholder:text-muted/70"
           />
           {busy ? (
-            <button type="button" aria-label="Stop generating" onClick={() => abortRef.current?.abort()}
+            <button type="button" aria-label="Stop generating" onClick={() => abortRef.current?.controller.abort()}
               className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-ink text-bg">
               <Square size={16} aria-hidden />
             </button>
@@ -201,7 +219,7 @@ export function ChatView() {
         </div>
         <div className="mt-2 flex items-center gap-2 text-sm text-muted">
           <label htmlFor="live">Live readings:</label>
-          <select id="live" value={liveKey} onChange={(e) => setLiveKey(e.target.value)}
+          <select id="live" value={liveKey} onChange={(e) => setLiveOverride(e.target.value)}
             className="max-w-[60%] rounded-md border border-line bg-surface px-2 py-1 text-ink">
             <option value="">None</option>
             {places.map((p) => (
