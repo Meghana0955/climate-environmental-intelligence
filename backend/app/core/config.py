@@ -1,11 +1,16 @@
 """Application settings, loaded from environment variables / a .env file."""
 
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import List, Literal
 
-from pydantic import AliasChoices, Field, field_validator
+from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+DEFAULT_DATABASE_URL = "postgresql+psycopg://climate:climate_dev@localhost:5433/climate"
+DEFAULT_JWT_SECRET = "dev-only-insecure-secret-change-me"
 
 
 class Settings(BaseSettings):
@@ -18,11 +23,11 @@ class Settings(BaseSettings):
     cors_origins: List[str] = ["http://localhost:3000"]
 
     # PostgreSQL (psycopg v3 driver). Local dev uses the Homebrew instance on 5433.
-    database_url: str = "postgresql+psycopg://climate:climate_dev@localhost:5433/climate"
+    database_url: str = DEFAULT_DATABASE_URL
 
     # Auth. The default secret is for local development only; set JWT_SECRET
     # (e.g. `openssl rand -hex 32`) in any deployed environment.
-    jwt_secret: str = "dev-only-insecure-secret-change-me"
+    jwt_secret: str = DEFAULT_JWT_SECRET
     access_token_minutes: int = 30
     refresh_token_days: int = 14
     cookie_secure: bool = False  # True behind HTTPS in production
@@ -68,6 +73,25 @@ class Settings(BaseSettings):
     llm_max_output_tokens: int = Field(
         2048, validation_alias=AliasChoices("GEMINI_MAX_OUTPUT_TOKENS", "LLM_MAX_OUTPUT_TOKENS")
     )
+    @model_validator(mode="after")
+    def _require_real_settings_when_hosted(self) -> "Settings":
+        """On a host (ENVIRONMENT=production, or Render's own RENDER variable) refuse to start on dev defaults."""
+        hosted = self.environment.lower() == "production" or bool(os.getenv("RENDER"))
+        if not hosted:
+            return self
+        if not self.database_url.strip() or self.database_url == DEFAULT_DATABASE_URL:
+            raise ValueError(
+                "DATABASE_URL is not set. In your host's Environment settings, add DATABASE_URL "
+                "(postgresql+psycopg://USER:PASSWORD@HOST/DBNAME?sslmode=require) and save. "
+                "The app would otherwise try localhost, which does not exist there."
+            )
+        if not self.jwt_secret.strip() or self.jwt_secret in (DEFAULT_JWT_SECRET, "change-me"):
+            raise ValueError(
+                "JWT_SECRET is not set. Add a long random JWT_SECRET (for example the output of "
+                "`openssl rand -hex 32`) in your host's Environment settings."
+            )
+        return self
+
     @field_validator("llm_thinking_level")
     @classmethod
     def _check_thinking_level(cls, value: str) -> str:
