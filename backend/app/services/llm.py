@@ -50,38 +50,24 @@ NOT from the knowledge base.
 5. Keep the answer educational, concise, and accurate.
 6. Cite the source filenames mentioned in the context where relevant."""
 
-_PROMPT_TEMPLATE = """{system}
-
----
-
-CONTEXT (from knowledge base):
+# The rules go in Gemini's `system_instruction` (kept separate from untrusted text);
+# the retrieved context, live data and the question go in the user input.
+_INPUT_TEMPLATE = """CONTEXT (from knowledge base):
 {context}
 
 ---
 
-{live_section}
-
-USER QUESTION:
-{question}
-
----
-
-ANSWER:"""
+{live_section}USER QUESTION:
+{question}"""
 
 
-def _build_prompt(question: str, context: str, live_data: Optional[str] = None) -> str:
-    """Assemble the full prompt string."""
+def build_input(question: str, context: str, live_data: Optional[str] = None) -> str:
+    """The user-side content: retrieved passages, optional live readings, then the question."""
     if live_data and live_data.strip():
-        live_section = f"LIVE DATA (from Open-Meteo API — real-time measurements):\n{live_data}\n---\n"
+        live_section = f"LIVE DATA (from Open-Meteo API, real-time measurements):\n{live_data}\n\n---\n\n"
     else:
         live_section = ""
-
-    return _PROMPT_TEMPLATE.format(
-        system=_SYSTEM_PROMPT,
-        context=context,
-        live_section=live_section,
-        question=question,
-    )
+    return _INPUT_TEMPLATE.format(context=context, live_section=live_section, question=question)
 
 
 # ── Public API ────────────────────────────────────────────────────────────────
@@ -170,6 +156,12 @@ def classify_error(exc: Exception, model: str) -> LLMError:
         )
     if "403" in text or "permission_denied" in text:
         return LLMError("permission", "This API key is not allowed to use that model or from this location.")
+    if "400" in text or "invalid_argument" in text:
+        return LLMError(
+            "bad_request",
+            "Gemini rejected the request settings. Try GEMINI_THINKING_LEVEL= (empty) or GEMINI_API=generate_content "
+            "in backend/.env, or run `python -m scripts.check_llm`.",
+        )
     return LLMError("failed", "Answer generation failed.")
 
 
@@ -182,31 +174,70 @@ def stream_answer(question: str, context: str, live_data: Optional[str] = None) 
     if not llm_available():
         raise LLMError(
             "not_configured",
-            "No LLM API key is configured. Set LLM_API_KEY to enable AI-written answers.",
+            "No Gemini API key is configured. Set GEMINI_API_KEY in backend/.env to enable AI-written answers.",
         )
     if settings.llm_provider.lower() != "gemini":
         raise LLMError("failed", f"Unknown LLM provider '{settings.llm_provider}'.")
 
-    prompt = _build_prompt(question, context, live_data)
     produced = False
     try:
-        client = genai.Client(api_key=settings.llm_api_key)
-        stream = client.models.generate_content_stream(
-            model=settings.llm_model,
-            contents=prompt,
-            config=genai_types.GenerateContentConfig(
-                temperature=0.2,  # low temperature for factual answers
-                max_output_tokens=settings.llm_max_output_tokens,
-            ),
-        )
-        for chunk in stream:
-            if chunk.text:
-                produced = True
-                yield chunk.text
+        for text in stream_gemini(settings, build_input(question, context, live_data), settings.llm_api):
+            produced = True
+            yield text
+    except LLMError:
+        raise
     except Exception as exc:  # the SDK raises several error types
         raise classify_error(exc, settings.llm_model) from exc
     if not produced:
         raise LLMError(
             "empty",
-            "The model returned no text. Try again, or raise LLM_MAX_OUTPUT_TOKENS.",
+            "The model returned no text. Try again, or raise GEMINI_MAX_OUTPUT_TOKENS or lower GEMINI_THINKING_LEVEL.",
         )
+
+
+def stream_gemini(settings, user_input: str, api: str) -> Iterator[str]:
+    """
+    Stream text from Gemini. Both APIs are supported by Google:
+      interactions     client.interactions.create(..., stream=True): recommended for new projects
+      generate_content client.models.generate_content_stream(...): older, still supported
+    Sampling parameters (temperature, top_p, top_k) are deliberately not sent: Google's docs say
+    newer Flash models ignore them. The rules are sent as a system instruction, never mixed
+    into the user input.
+    """
+    client = genai.Client(api_key=settings.llm_api_key)
+    level = (settings.llm_thinking_level or "").strip().lower()
+
+    if api == "interactions":
+        generation_config = {"max_output_tokens": settings.llm_max_output_tokens}
+        if level:
+            generation_config["thinking_level"] = level
+        events = client.interactions.create(
+            model=settings.llm_model,
+            input=user_input,
+            system_instruction=_SYSTEM_PROMPT,
+            generation_config=generation_config,
+            store=False,  # do not keep users' questions in Google-side interaction history
+            stream=True,
+        )
+        for event in events:
+            if getattr(event, "event_type", None) == "step.delta":
+                delta = event.delta
+                if getattr(delta, "type", None) == "text" and getattr(delta, "text", None):
+                    yield delta.text
+        return
+
+    config = genai_types.GenerateContentConfig(
+        system_instruction=_SYSTEM_PROMPT,
+        max_output_tokens=settings.llm_max_output_tokens,
+        thinking_config=genai_types.ThinkingConfig(thinking_level=level.upper()) if level else None,
+    )
+    blocked = None
+    for chunk in client.models.generate_content_stream(model=settings.llm_model, contents=user_input, config=config):
+        if chunk.text:
+            yield chunk.text
+        for candidate in getattr(chunk, "candidates", None) or []:
+            reason = getattr(candidate, "finish_reason", None)
+            if reason is not None and getattr(reason, "name", str(reason)) in ("SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST"):
+                blocked = reason
+    if blocked is not None:
+        raise LLMError("blocked", "Gemini declined to answer this question. Try rephrasing it.")

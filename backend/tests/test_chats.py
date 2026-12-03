@@ -94,7 +94,7 @@ def test_without_api_key_returns_sources_and_notice(client, mock_rag, monkeypatc
     chat_id = new_chat(client)
     events = parse_sse(client.post(f"/api/chats/{chat_id}/messages", json={"content": "How dangerous is PM2.5?"}).text)
     assert events[0][1][0]["source"] == "pollution.txt"
-    assert "no LLM API key" in events[1][1]
+    assert "no Gemini API key" in events[1][1]
 
 
 def test_llm_failure_sends_error_event_and_saves_no_answer(client, mock_rag, monkeypatch):

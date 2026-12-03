@@ -29,7 +29,7 @@ OUT_OF_SCOPE = (
     "extreme weather, environmental health or sustainability."
 )
 NO_KEY_NOTICE = (
-    "AI-written answers are switched off because no LLM API key is configured. "
+    "AI-written answers are switched off because no Gemini API key is configured. "
     "The most relevant knowledge-base passages are listed below."
 )
 
