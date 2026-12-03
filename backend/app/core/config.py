@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     cookie_secure: bool = False  # True behind HTTPS in production
     google_client_id: str = ""   # OAuth 2.0 Web client ID for Google sign-in
 
+    # Below this cosine similarity the question is treated as out of scope and
+    # no LLM call is made (saves quota, avoids made-up answers).
+    min_similarity: float = 0.3
+
     # Folder containing the .txt knowledge-base files.
     knowledge_base_dir: str = str(Path(__file__).resolve().parents[3] / "data")
 
