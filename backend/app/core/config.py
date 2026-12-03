@@ -2,8 +2,9 @@
 
 from functools import lru_cache
 from pathlib import Path
-from typing import List
+from typing import List, Literal
 
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -40,14 +41,33 @@ class Settings(BaseSettings):
     # Folder containing the .txt knowledge-base files.
     knowledge_base_dir: str = str(Path(__file__).resolve().parents[3] / "data")
 
-    # LLM (used from Phase 3 onward)
-    llm_api_key: str = ""
-    llm_provider: str = "gemini"
+    # ── Gemini ────────────────────────────────────────────────────────────────
+    # Variable names follow Google's docs (GEMINI_API_KEY). The older LLM_* names and
+    # GOOGLE_API_KEY are still accepted, in that order of preference after the new name.
+    llm_provider: str = Field("gemini", validation_alias=AliasChoices("LLM_PROVIDER"))  # gemini | mock
+    llm_api_key: str = Field("", validation_alias=AliasChoices("GEMINI_API_KEY", "LLM_API_KEY", "GOOGLE_API_KEY"))
     # "gemini-flash-latest" is an alias that always points at Google's current Flash model.
     # Pin a specific name (e.g. gemini-3.6-flash) if you want reproducible behaviour.
-    llm_model: str = "gemini-flash-latest"
-    # Includes any hidden "thinking" tokens on newer Gemini models, so keep it generous.
-    llm_max_output_tokens: int = 2048
+    llm_model: str = Field("gemini-flash-latest", validation_alias=AliasChoices("GEMINI_MODEL", "LLM_MODEL"))
+    # Which Gemini API to call. "interactions" is Google's recommended API for new projects;
+    # "generate_content" is the older one, still supported. Switch if one gives trouble.
+    llm_api: Literal["interactions", "generate_content"] = Field(
+        "interactions", validation_alias=AliasChoices("GEMINI_API", "LLM_API")
+    )
+    # Reasoning effort for Gemini 3+ models: minimal | low | medium | high. Lower is faster and
+    # leaves more of the output budget for the answer. Leave empty to use the model's default.
+    llm_thinking_level: str = Field("low", validation_alias=AliasChoices("GEMINI_THINKING_LEVEL", "LLM_THINKING_LEVEL"))
+    # Includes hidden "thinking" tokens, so keep it generous.
+    llm_max_output_tokens: int = Field(
+        2048, validation_alias=AliasChoices("GEMINI_MAX_OUTPUT_TOKENS", "LLM_MAX_OUTPUT_TOKENS")
+    )
+    @field_validator("llm_thinking_level")
+    @classmethod
+    def _check_thinking_level(cls, value: str) -> str:
+        level = value.strip().lower()
+        if level not in ("", "minimal", "low", "medium", "high", "xhigh"):
+            raise ValueError("GEMINI_THINKING_LEVEL must be empty or one of: minimal, low, medium, high, xhigh")
+        return level
 
 
 @lru_cache
