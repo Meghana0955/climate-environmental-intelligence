@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.config import get_settings
+from app.core.rate_limit import enforce
 from app.db.session import get_db
 from app.models.chat import ChatSession, Message
 from app.models.user import User
@@ -107,6 +108,10 @@ def send_message(
       sources -> token (many) -> done        (or `error`)
     The user message and the finished answer are persisted to the chat.
     """
+    # Protects the shared LLM quota: a burst limit and a daily cap per user.
+    enforce(f"msg-min:{user.id}", 12, 60)
+    enforce(f"msg-day:{user.id}", 150, 86400)
+
     chat = _get_owned_chat(db, chat_id, user)
     question = body.content.strip()
 
