@@ -19,6 +19,14 @@ class Settings(BaseSettings):
     # PostgreSQL (psycopg v3 driver). Local dev uses the Homebrew instance on 5433.
     database_url: str = "postgresql+psycopg://climate:climate_dev@localhost:5433/climate"
 
+    # Auth. The default secret is for local development only; set JWT_SECRET
+    # (e.g. `openssl rand -hex 32`) in any deployed environment.
+    jwt_secret: str = "dev-only-insecure-secret-change-me"
+    access_token_minutes: int = 30
+    refresh_token_days: int = 14
+    cookie_secure: bool = False  # True behind HTTPS in production
+    google_client_id: str = ""   # OAuth 2.0 Web client ID for Google sign-in
+
     # Folder containing the .txt knowledge-base files.
     knowledge_base_dir: str = str(Path(__file__).resolve().parents[3] / "data")
 
