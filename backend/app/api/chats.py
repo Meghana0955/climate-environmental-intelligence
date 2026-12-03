@@ -17,6 +17,7 @@ from app.models.chat import ChatSession, Message
 from app.models.user import User
 from app.schemas.chat import ChatCreate, ChatOut, ChatRename, LocationContext, MessageCreate, MessageOut
 from app.services import air_quality_api, data_processor, weather_api
+from app.services.places import find_place_in_question
 from app.services.llm import LLMError, llm_available, stream_answer
 from app.services.retriever import format_context_for_llm, retrieve_relevant_documents
 
@@ -134,7 +135,9 @@ def send_message(
     # Best cosine similarity among the results (hybrid ordering is by fused rank).
     in_scope = bool(chunks) and max(c["similarity_score"] for c in chunks) >= get_settings().min_similarity
     context = format_context_for_llm(chunks)
-    live_data = _live_data_text(body.location) if in_scope else None
+    # A place named in the question ("... in Lincoln today?") wins over the one selected in the UI.
+    place = (find_place_in_question(question) or body.location) if in_scope else None
+    live_data = _live_data_text(place)
     bind = db.get_bind()
 
     def event_stream() -> Iterator[str]:

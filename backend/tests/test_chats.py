@@ -134,3 +134,29 @@ def test_message_flood_is_rate_limited(client, mock_rag):
     codes = [client.post(f"/api/chats/{chat_id}/messages", json={"content": "How dangerous is PM2.5?"}).status_code for _ in range(13)]
     assert codes[:12] == [200] * 12
     assert codes[12] == 429
+
+
+def test_place_named_in_the_question_is_used_for_live_data(client, mock_rag, monkeypatch):
+    from app.schemas.chat import LocationContext
+
+    used = []
+    monkeypatch.setattr(
+        "app.api.chats.find_place_in_question",
+        lambda q: LocationContext(name="Lincoln, England, United Kingdom", latitude=53.2, longitude=-0.5),
+    )
+    monkeypatch.setattr("app.api.chats._live_data_text", lambda loc: used.append(loc.name if loc else None) or "live")
+    chat_id = new_chat(client)
+    body = {"content": "Is the air safe to breathe in Lincoln today?",
+            "location": {"name": "Chennai", "latitude": 13.0, "longitude": 80.2}}
+    client.post(f"/api/chats/{chat_id}/messages", json=body)
+    assert used == ["Lincoln, England, United Kingdom"]   # not the selected Chennai
+
+
+def test_selected_place_is_used_when_the_question_names_none(client, mock_rag, monkeypatch):
+    used = []
+    monkeypatch.setattr("app.api.chats.find_place_in_question", lambda q: None)
+    monkeypatch.setattr("app.api.chats._live_data_text", lambda loc: used.append(loc.name if loc else None) or "live")
+    chat_id = new_chat(client)
+    body = {"content": "Is the air safe to breathe today?", "location": {"name": "Chennai", "latitude": 13.0, "longitude": 80.2}}
+    client.post(f"/api/chats/{chat_id}/messages", json=body)
+    assert used == ["Chennai"]
