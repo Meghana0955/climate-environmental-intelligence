@@ -319,10 +319,12 @@ You land in the chat. Try a suggested question, open **Live conditions** and all
    ```ini
    LLM_PROVIDER=gemini
    GEMINI_API_KEY=paste_your_key_here
-   GEMINI_MODEL=gemini-flash-latest
+   GEMINI_MODEL=gemini-3.5-flash-lite
    ```
    `GEMINI_API_KEY` is the name Google's docs use. The older `LLM_API_KEY` and `GOOGLE_API_KEY` are still accepted.
-   `gemini-flash-latest` always points to Google's current Flash model; to pin one, use a name from the list the check prints.
+   Use a concrete model name from the list the check prints (the `gemini-flash-latest` alias is not available to every key).
+   Larger Flash models can answer "503, high demand" at busy times; Flash-Lite is usually available, and the app falls back to
+   `GEMINI_FALLBACK_MODEL` automatically if the main model is busy.
 4. Test it from `backend/` (the key is never printed):
    ```bash
    python -m scripts.check_llm
@@ -373,7 +375,8 @@ means your Gmail is not in Test users. New settings can take a few minutes to ap
 | `permission denied to create extension` | Run `CREATE EXTENSION vector;` in the `climate` database as a superuser (step 2). |
 | Every API call fails in the browser | The backend is not on port 8010, or `BACKEND_URL` in `frontend/.env.local` does not match. Restart `npm run dev` after changing it. |
 | Chat says "AI-written answers are switched off" | No key and not in demo mode: set `LLM_PROVIDER=mock` or add `GEMINI_API_KEY`, then restart the backend. |
-| Chat shows "model was not found" | Run `python -m scripts.check_llm` and set `GEMINI_MODEL` to a name it lists (or keep `gemini-flash-latest`). |
+| Chat says the model "is busy right now" (503) | Google is short of capacity for that model. Retry shortly, or set `GEMINI_MODEL=gemini-3.5-flash-lite`. |
+| Chat shows "model was not found" | Run `python -m scripts.check_llm` and set `GEMINI_MODEL` to a name it lists. |
 | "Use my location" says it could not name the place | The backend has no internet access to the reverse-geocoding service. Weather still works. |
 | `npm test` fails with "Cannot find native binding" | A known npm bug with optional packages: `rm -rf node_modules package-lock.json && npm install`. |
 | Port 3000 or 8010 already in use | Pick another: `npm run dev -- --port 3100`, `uvicorn ... --port 8011` (and update `BACKEND_URL`). |
@@ -399,7 +402,9 @@ means your Gmail is not in Test users. New settings can take a few minutes to ap
 | `DATABASE_URL` | `postgresql+psycopg://climate:climate_dev@localhost:5433/climate` in code; `.env.example` uses port 5432 | PostgreSQL connection (psycopg 3 driver) |
 | `LLM_PROVIDER` | `gemini` | `gemini` or `mock` (offline demo mode) |
 | `GEMINI_API_KEY` | empty | Gemini API key (`LLM_API_KEY` and `GOOGLE_API_KEY` also work) |
-| `GEMINI_MODEL` | `gemini-flash-latest` | Model name; the default alias tracks Google's current Flash model |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Model name (run `python -m scripts.check_llm` to list what your key can use) |
+| `GEMINI_FALLBACK_MODEL` | `gemini-3.5-flash-lite` | Tried once, before any text is sent, if the main model is busy (503) or not found; empty disables |
+| `GEMINI_TIMEOUT_SECONDS` | `20` | Give up on a model that sends nothing for this long (then the fallback model is tried) |
 | `GEMINI_API` | `interactions` | `interactions` (Google's recommended API, sent with `store=false`) or `generate_content` (older, still supported) |
 | `GEMINI_THINKING_LEVEL` | `low` | `minimal`, `low`, `medium` or `high`; empty uses the model default |
 | `GEMINI_MAX_OUTPUT_TOKENS` | `2048` | Output budget (includes hidden thinking tokens) |

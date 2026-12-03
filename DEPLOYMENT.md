@@ -55,8 +55,9 @@ Keep a private note (password manager, not the repo) for every secret you create
 ## 3. Gemini API key (AI answers)
 
 1. Go to https://aistudio.google.com/app/apikey → **Create API key** (free tier).
-2. The repo default model is `gemini-flash-latest`, an alias for Google's current Flash model. To pin a specific one,
-   set `GEMINI_MODEL` to a name that `python -m scripts.check_llm` lists for your key.
+2. The repo default model is `gemini-3.5-flash-lite`. To use another, set `GEMINI_MODEL` to a name that
+   `python -m scripts.check_llm` lists for your key. Bigger Flash models can return "503 high demand" at busy times;
+   the app falls back to `GEMINI_FALLBACK_MODEL` automatically.
 3. Test the key locally before deploying: put it in `backend/.env` as `GEMINI_API_KEY=...` (never in source code),
    run `python -m scripts.check_llm` from `backend/`, then restart the backend and ask a question.
    A real answer (not the "switched off" notice) means it works.
@@ -97,7 +98,7 @@ Keep a private note (password manager, not the repo) for every secret you create
    | `COOKIE_SECURE` | `true` |
    | `CORS_ORIGINS` | `["https://<project>.vercel.app"]` (fill in after step 6) |
    | `GEMINI_API_KEY` | your Gemini key |
-   | `GEMINI_MODEL` | `gemini-flash-latest`, or the model name you verified in step 3 |
+   | `GEMINI_MODEL` | `gemini-3.5-flash-lite`, or the model name you verified in step 3 |
    | `GOOGLE_CLIENT_ID` | the client ID from step 4 |
    | `TRUSTED_PROXY_HOPS` | `2` (see "Known risks" below) |
 4. Deploy. When it is live, open `https://<service>.onrender.com/health` → `{"status":"ok",...}`.
