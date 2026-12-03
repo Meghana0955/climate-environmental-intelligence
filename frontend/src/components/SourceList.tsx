@@ -18,7 +18,7 @@ export function SourceList({ sources }: { sources: Source[] }) {
               </span>
             </div>
             <p className="text-muted">{s.category} · {s.source}</p>
-            <p className="mt-1.5 text-muted">“{s.snippet.replace(/\s+/g, " ").trim()}…”</p>
+            <p className="mt-1.5 text-muted">“{s.snippet.replace(/[#*_`>]+/g, "").replace(/\s+/g, " ").trim()}…”</p>
           </li>
         ))}
       </ol>
