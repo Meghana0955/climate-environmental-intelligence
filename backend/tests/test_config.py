@@ -2,7 +2,7 @@ import pytest
 
 from app.core.config import Settings
 
-KEYS = ("GEMINI_API_KEY", "LLM_API_KEY", "GOOGLE_API_KEY", "GEMINI_MODEL", "LLM_MODEL", "GEMINI_API",
+KEYS = ("GEMINI_FALLBACK_MODEL", "GEMINI_TIMEOUT_SECONDS", "GEMINI_API_KEY", "LLM_API_KEY", "GOOGLE_API_KEY", "GEMINI_MODEL", "LLM_MODEL", "GEMINI_API",
         "GEMINI_THINKING_LEVEL", "GEMINI_MAX_OUTPUT_TOKENS", "LLM_PROVIDER")
 
 
@@ -18,7 +18,8 @@ def make():
 
 def test_defaults_follow_the_docs():
     s = make()
-    assert (s.llm_model, s.llm_api, s.llm_thinking_level, s.llm_max_output_tokens) == ("gemini-flash-latest", "interactions", "low", 2048)
+    assert (s.llm_model, s.llm_api, s.llm_thinking_level, s.llm_max_output_tokens) == ("gemini-3.5-flash-lite", "interactions", "low", 2048)
+    assert (s.llm_fallback_model, s.llm_timeout_seconds) == ("gemini-3.5-flash-lite", 20)
     assert s.llm_api_key == ""
 
 

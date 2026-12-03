@@ -13,7 +13,11 @@ Failures raise LLMError (the API layer maps them to HTTP errors) instead of
 returning warning strings as answers.
 """
 
+import copy
+import logging
+import queue
 import re
+import threading
 import time
 from typing import Iterator, List, Optional
 
@@ -21,6 +25,8 @@ from google import genai
 from google.genai import types as genai_types
 
 from app.core.config import get_settings
+
+logger = logging.getLogger(__name__)
 
 
 class LLMError(Exception):
@@ -48,7 +54,7 @@ answer this question fully."
 reference them explicitly and make clear they come from real-time API data, \
 NOT from the knowledge base.
 5. Keep the answer educational, concise, and accurate.
-6. Cite the source filenames mentioned in the context where relevant."""
+6. Cite sources by file name in parentheses, for example (pollution.txt), never by number."""
 
 # The rules go in Gemini's `system_instruction` (kept separate from untrusted text);
 # the retrieved context, live data and the question go in the user input.
@@ -151,9 +157,17 @@ def classify_error(exc: Exception, model: str) -> LLMError:
     if "404" in text or "not_found" in text or "is not found" in text:
         return LLMError(
             "bad_model",
-            f"The model '{model}' was not found for this key. Set LLM_MODEL to a model it can use "
+            f"The model '{model}' was not found for this key. Set GEMINI_MODEL to a model it can use "
             "(run `python -m scripts.check_llm` to list them).",
         )
+    if "503" in text or "unavailable" in text or "overloaded" in text or "high demand" in text:
+        return LLMError(
+            "overloaded",
+            f"Gemini says the model '{model}' is busy right now. Try again shortly, or set GEMINI_MODEL to "
+            "another model (gemini-3.5-flash-lite is usually available).",
+        )
+    if "timeout" in text or "timed out" in text or "deadline" in text:
+        return LLMError("timeout", f"The model '{model}' did not answer in time. Try again, or choose another model.")
     if "403" in text or "permission_denied" in text:
         return LLMError("permission", "This API key is not allowed to use that model or from this location.")
     if "400" in text or "invalid_argument" in text:
@@ -163,6 +177,46 @@ def classify_error(exc: Exception, model: str) -> LLMError:
             "in backend/.env, or run `python -m scripts.check_llm`.",
         )
     return LLMError("failed", "Answer generation failed.")
+
+
+def _with_deadline(make_iter, seconds: float, model: str) -> Iterator[str]:
+    """
+    Iterate a blocking stream, but give up if nothing arrives for `seconds`.
+
+    The Google SDK can retry a busy model for minutes before failing, ignoring the request timeout.
+    Running it in a daemon thread lets us enforce our own limit and move on (to the fallback model).
+    """
+    messages: "queue.Queue" = queue.Queue()
+    stop = threading.Event()
+
+    def worker() -> None:
+        try:
+            for item in make_iter():
+                if stop.is_set():
+                    return
+                messages.put(("item", item))
+            messages.put(("done", None))
+        except BaseException as exc:  # forwarded to the consumer below
+            messages.put(("error", exc))
+
+    threading.Thread(target=worker, daemon=True).start()
+    try:
+        while True:
+            try:
+                kind, value = messages.get(timeout=seconds)
+            except queue.Empty:
+                raise LLMError(
+                    "timeout",
+                    f"The model '{model}' did not answer within {seconds:g} seconds. Try again, or choose another model.",
+                ) from None
+            if kind == "item":
+                yield value
+            elif kind == "done":
+                return
+            else:
+                raise value
+    finally:
+        stop.set()
 
 
 def stream_answer(question: str, context: str, live_data: Optional[str] = None) -> Iterator[str]:
@@ -179,20 +233,39 @@ def stream_answer(question: str, context: str, live_data: Optional[str] = None) 
     if settings.llm_provider.lower() != "gemini":
         raise LLMError("failed", f"Unknown LLM provider '{settings.llm_provider}'.")
 
-    produced = False
-    try:
-        for text in stream_gemini(settings, build_input(question, context, live_data), settings.llm_api):
-            produced = True
-            yield text
-    except LLMError:
-        raise
-    except Exception as exc:  # the SDK raises several error types
-        raise classify_error(exc, settings.llm_model) from exc
-    if not produced:
-        raise LLMError(
+    user_input = build_input(question, context, live_data)
+    models = [settings.llm_model]
+    fallback = (settings.llm_fallback_model or "").strip()
+    if fallback and fallback != settings.llm_model:
+        models.append(fallback)
+
+    for position, model in enumerate(models):
+        trial = copy.copy(settings)
+        trial.llm_model = model
+        produced = False
+        try:
+            for text in _with_deadline(
+                lambda: stream_gemini(trial, user_input, settings.llm_api), settings.llm_timeout_seconds, model
+            ):
+                produced = True
+                yield text
+        except Exception as exc:  # the SDK raises several error types
+            error = exc if isinstance(exc, LLMError) else classify_error(exc, model)
+            retryable = error.kind in ("overloaded", "bad_model", "timeout")
+            # Only fall back before any text has been sent, so an answer is never half old and half new.
+            if produced or not retryable or position == len(models) - 1:
+                raise error from exc
+            logger.warning("Gemini model %s failed (%s); falling back to %s", model, error.kind, models[position + 1])
+            continue
+        if produced:
+            return
+        error = LLMError(
             "empty",
             "The model returned no text. Try again, or raise GEMINI_MAX_OUTPUT_TOKENS or lower GEMINI_THINKING_LEVEL.",
         )
+        if position == len(models) - 1:
+            raise error
+        logger.warning("Gemini model %s returned no text; falling back to %s", model, models[position + 1])
 
 
 def stream_gemini(settings, user_input: str, api: str) -> Iterator[str]:
@@ -204,7 +277,10 @@ def stream_gemini(settings, user_input: str, api: str) -> Iterator[str]:
     newer Flash models ignore them. The rules are sent as a system instruction, never mixed
     into the user input.
     """
-    client = genai.Client(api_key=settings.llm_api_key)
+    client = genai.Client(
+        api_key=settings.llm_api_key,
+        http_options=genai_types.HttpOptions(timeout=int(settings.llm_timeout_seconds) * 1000),
+    )
     level = (settings.llm_thinking_level or "").strip().lower()
 
     if api == "interactions":
@@ -218,6 +294,7 @@ def stream_gemini(settings, user_input: str, api: str) -> Iterator[str]:
             generation_config=generation_config,
             store=False,  # do not keep users' questions in Google-side interaction history
             stream=True,
+            timeout=float(settings.llm_timeout_seconds),
         )
         for event in events:
             if getattr(event, "event_type", None) == "step.delta":

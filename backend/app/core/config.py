@@ -46,9 +46,16 @@ class Settings(BaseSettings):
     # GOOGLE_API_KEY are still accepted, in that order of preference after the new name.
     llm_provider: str = Field("gemini", validation_alias=AliasChoices("LLM_PROVIDER"))  # gemini | mock
     llm_api_key: str = Field("", validation_alias=AliasChoices("GEMINI_API_KEY", "LLM_API_KEY", "GOOGLE_API_KEY"))
-    # "gemini-flash-latest" is an alias that always points at Google's current Flash model.
-    # Pin a specific name (e.g. gemini-3.6-flash) if you want reproducible behaviour.
-    llm_model: str = Field("gemini-flash-latest", validation_alias=AliasChoices("GEMINI_MODEL", "LLM_MODEL"))
+    # A concrete model name (not an alias): "gemini-flash-latest" is not available to every key.
+    # Run `python -m scripts.check_llm` to see which Flash models yours can use.
+    llm_model: str = Field("gemini-3.5-flash-lite", validation_alias=AliasChoices("GEMINI_MODEL", "LLM_MODEL"))
+    # Used once, automatically, if the main model is overloaded (503) or its name is not found and
+    # no text has been sent yet. Empty disables the fallback.
+    llm_fallback_model: str = Field(
+        "gemini-3.5-flash-lite", validation_alias=AliasChoices("GEMINI_FALLBACK_MODEL", "LLM_FALLBACK_MODEL")
+    )
+    # Give up on a model that sends nothing for this many seconds (then the fallback model is tried).
+    llm_timeout_seconds: int = Field(20, validation_alias=AliasChoices("GEMINI_TIMEOUT_SECONDS", "LLM_TIMEOUT_SECONDS"))
     # Which Gemini API to call. "interactions" is Google's recommended API for new projects;
     # "generate_content" is the older one, still supported. Switch if one gives trouble.
     llm_api: Literal["interactions", "generate_content"] = Field(

@@ -6,7 +6,9 @@ from app.services import llm
 class Settings:
     llm_provider = "gemini"
     llm_api_key = "test-key-123"
-    llm_model = "gemini-flash-latest"
+    llm_model = "gemini-main"
+    llm_fallback_model = ""
+    llm_timeout_seconds = 20
     llm_api = "interactions"
     llm_thinking_level = "low"
     llm_max_output_tokens = 2048
@@ -35,9 +37,10 @@ def _client(events=None, error=None):
             return iter(events or [])
 
     class Client:
-        def __init__(self, api_key):
+        def __init__(self, api_key, http_options=None):
             self.interactions = Interactions()
             self.models = Models()
+            Capture.http_options = http_options
 
     return Client
 
@@ -88,7 +91,8 @@ def test_interactions_request_follows_the_docs(monkeypatch):
     monkeypatch.setattr(llm.genai, "Client", _client(events=[Event("ok")]))
     run("What is PM2.5?", "[Source 1: a.txt | Category: X]\nPM2.5 is small.", live="Location: Chennai")
     sent = Capture.kwargs
-    assert sent["model"] == "gemini-flash-latest"
+    assert sent["model"] == "gemini-main"
+    assert sent["timeout"] == 20.0
     assert sent["stream"] is True and sent["store"] is False          # stateless, nothing kept server-side
     assert "ONLY the provided knowledge-base context" in sent["system_instruction"]
     assert "ONLY" not in sent["input"]                                  # rules are not mixed into user input
@@ -118,7 +122,7 @@ def test_generate_content_path_uses_system_instruction_and_thinking_level(monkey
     assert run() == "Hello world"
     sent = Capture.kwargs
     cfg = sent["config"]
-    assert sent["model"] == "gemini-flash-latest"
+    assert sent["model"] == "gemini-main"
     assert "ONLY the provided knowledge-base context" in cfg.system_instruction
     assert cfg.max_output_tokens == 2048
     assert cfg.thinking_config.thinking_level.name == "LOW"
@@ -143,6 +147,8 @@ def test_generate_content_safety_block_is_reported(monkeypatch, _settings):
         ("404 NOT_FOUND. models/gemini-9-flash is not found for API version v1beta", "bad_model"),
         ("403 PERMISSION_DENIED. User location is not supported", "permission"),
         ("400 INVALID_ARGUMENT. thinking_level is not supported by this model", "bad_request"),
+        ("503 UNAVAILABLE. This model is currently experiencing high demand.", "overloaded"),
+        ("504 DEADLINE_EXCEEDED: the request timed out", "timeout"),
         ("500 something unexpected", "failed"),
     ],
 )
@@ -168,3 +174,145 @@ def test_empty_response_is_reported_not_saved_as_blank(monkeypatch):
     with pytest.raises(llm.LLMError) as caught:
         run()
     assert caught.value.kind == "empty"
+
+
+# ── Fallback model ───────────────────────────────────────────────────────────
+
+def _two_model_client(behaviours):
+    """A fake client whose behaviour depends on the model: 'ok', an Exception, or 'empty'."""
+    calls = []
+
+    class Interactions:
+        def create(self, **kwargs):
+            calls.append(kwargs["model"])
+            what = behaviours[kwargs["model"]]
+            if isinstance(what, Exception):
+                raise what
+            return iter([] if what == "empty" else [Event("from " + kwargs["model"])])
+
+    class Client:
+        def __init__(self, api_key, http_options=None):
+            self.interactions = Interactions()
+
+    return Client, calls
+
+
+def test_overloaded_model_falls_back_to_the_fallback_model(monkeypatch, _settings):
+    _settings.llm_fallback_model = "gemini-lite"
+    client, calls = _two_model_client({"gemini-main": Exception("503 UNAVAILABLE high demand"), "gemini-lite": "ok"})
+    monkeypatch.setattr(llm.genai, "Client", client)
+    assert run() == "from gemini-lite"
+    assert calls == ["gemini-main", "gemini-lite"]
+
+
+def test_missing_model_also_falls_back(monkeypatch, _settings):
+    _settings.llm_fallback_model = "gemini-lite"
+    client, calls = _two_model_client({"gemini-main": Exception("404 NOT_FOUND model is not found"), "gemini-lite": "ok"})
+    monkeypatch.setattr(llm.genai, "Client", client)
+    assert run() == "from gemini-lite"
+
+
+def test_a_bad_key_is_not_retried_on_another_model(monkeypatch, _settings):
+    _settings.llm_fallback_model = "gemini-lite"
+    client, calls = _two_model_client({"gemini-main": Exception("400 API key not valid"), "gemini-lite": "ok"})
+    monkeypatch.setattr(llm.genai, "Client", client)
+    with pytest.raises(llm.LLMError) as caught:
+        run()
+    assert caught.value.kind == "invalid_key" and calls == ["gemini-main"]
+
+
+def test_fallback_error_is_reported_when_both_models_fail(monkeypatch, _settings):
+    _settings.llm_fallback_model = "gemini-lite"
+    busy = Exception("503 UNAVAILABLE")
+    client, calls = _two_model_client({"gemini-main": busy, "gemini-lite": busy})
+    monkeypatch.setattr(llm.genai, "Client", client)
+    with pytest.raises(llm.LLMError) as caught:
+        run()
+    assert caught.value.kind == "overloaded" and calls == ["gemini-main", "gemini-lite"]
+
+
+def test_empty_reply_from_the_main_model_tries_the_fallback(monkeypatch, _settings):
+    _settings.llm_fallback_model = "gemini-lite"
+    client, calls = _two_model_client({"gemini-main": "empty", "gemini-lite": "ok"})
+    monkeypatch.setattr(llm.genai, "Client", client)
+    assert run() == "from gemini-lite"
+
+
+def test_no_fallback_when_it_is_the_same_model_or_disabled(monkeypatch, _settings):
+    client, calls = _two_model_client({"gemini-main": Exception("503 UNAVAILABLE")})
+    monkeypatch.setattr(llm.genai, "Client", client)
+    with pytest.raises(llm.LLMError):
+        run()
+    assert calls == ["gemini-main"]
+
+
+def test_fallback_is_never_used_after_text_was_streamed(monkeypatch, _settings):
+    _settings.llm_fallback_model = "gemini-lite"
+    calls = []
+
+    class Interactions:
+        def create(self, **kwargs):
+            calls.append(kwargs["model"])
+            def gen():
+                yield Event("partial answer ")
+                raise Exception("503 UNAVAILABLE mid-stream")
+            return gen()
+
+    class Client:
+        def __init__(self, api_key, http_options=None):
+            self.interactions = Interactions()
+
+    monkeypatch.setattr(llm.genai, "Client", Client)
+    received = []
+    with pytest.raises(llm.LLMError) as caught:
+        for piece in llm.stream_answer("q?", "ctx"):
+            received.append(piece)
+    assert received == ["partial answer "] and calls == ["gemini-main"] and caught.value.kind == "overloaded"
+
+
+# ── Hard deadline ────────────────────────────────────────────────────────────
+
+def test_a_model_that_never_answers_is_abandoned_and_the_fallback_is_used(monkeypatch, _settings):
+    import time
+
+    _settings.llm_fallback_model = "gemini-lite"
+    _settings.llm_timeout_seconds = 0.3
+    calls = []
+
+    class Interactions:
+        def create(self, **kwargs):
+            calls.append(kwargs["model"])
+            if kwargs["model"] == "gemini-main":
+                time.sleep(2)  # the SDK retrying a busy model
+                return iter([Event("too late")])
+            return iter([Event("from fallback")])
+
+    class Client:
+        def __init__(self, api_key, http_options=None):
+            self.interactions = Interactions()
+
+    monkeypatch.setattr(llm.genai, "Client", Client)
+    started = time.monotonic()
+    assert run() == "from fallback"
+    assert time.monotonic() - started < 1.5   # did not wait for the slow model
+    assert calls == ["gemini-main", "gemini-lite"]
+
+
+def test_timeout_is_reported_when_there_is_no_fallback(monkeypatch, _settings):
+    import time
+
+    _settings.llm_timeout_seconds = 0.2
+
+    class Interactions:
+        def create(self, **kwargs):
+            time.sleep(1)
+            return iter([])
+
+    class Client:
+        def __init__(self, api_key, http_options=None):
+            self.interactions = Interactions()
+
+    monkeypatch.setattr(llm.genai, "Client", Client)
+    with pytest.raises(llm.LLMError) as caught:
+        run()
+    assert caught.value.kind == "timeout" and "gemini-main" in caught.value.message
