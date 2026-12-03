@@ -66,6 +66,8 @@ def get_current_weather(latitude: float, longitude: float) -> dict:
             - wind_direction_10m    : float  — degrees
             - surface_pressure      : float  — hPa
             - precipitation         : float  — mm
+            - uv_index              : float | None
+            - is_day                : int    — 1 by day, 0 at night
 
         Keys on failure:
             - error : str  — human-readable error message
@@ -82,6 +84,8 @@ def get_current_weather(latitude: float, longitude: float) -> dict:
             "surface_pressure",
             "wind_speed_10m",
             "wind_direction_10m",
+            "uv_index",
+            "is_day",
         ],
         "wind_speed_unit": "kmh",
         "timezone": "auto",
@@ -109,6 +113,8 @@ def get_current_weather(latitude: float, longitude: float) -> dict:
             "weather_description": weather_desc,
             "surface_pressure": current.get("surface_pressure"),
             "precipitation": current.get("precipitation"),
+            "uv_index": current.get("uv_index"),
+            "is_day": current.get("is_day"),
         }
 
     except requests.exceptions.ConnectionError:
