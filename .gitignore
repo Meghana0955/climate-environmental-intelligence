@@ -25,13 +25,6 @@ venv/
 env/
 ENV/
 
-# FAISS vector store — generated at runtime
-vector_store/
-
-# Streamlit secrets
-.streamlit/secrets.toml
-.streamlit/
-
 # Jupyter
 .ipynb_checkpoints/
 *.ipynb
