@@ -6,7 +6,7 @@ from typing import Iterator, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -14,6 +14,7 @@ from app.core.config import get_settings
 from app.core.rate_limit import enforce
 from app.db.session import get_db
 from app.models.chat import ChatSession, Message
+from app.models.knowledge import Chunk
 from app.models.user import User
 from app.schemas.chat import ChatCreate, ChatOut, ChatRename, LocationContext, MessageCreate, MessageOut
 from app.services import air_quality_api, data_processor, weather_api
@@ -28,6 +29,10 @@ OUT_OF_SCOPE = (
     "I couldn't find anything relevant to that in the knowledge base, so I'd rather not guess. "
     "Try asking about climate change, greenhouse gases, air quality, particulate matter, "
     "extreme weather, environmental health or sustainability."
+)
+EMPTY_LIBRARY = (
+    "The knowledge library on this server is empty, so there is nothing to search yet. "
+    "The site owner needs to load the documents (run `python -m scripts.ingest` against the database)."
 )
 NO_KEY_NOTICE = (
     "AI-written answers are switched off because no Gemini API key is configured. "
@@ -134,6 +139,8 @@ def send_message(
     ]
     # Best cosine similarity among the results (hybrid ordering is by fused rank).
     in_scope = bool(chunks) and max(c["similarity_score"] for c in chunks) >= get_settings().min_similarity
+    # No results at all usually means the library was never loaded, which is not the user's fault.
+    library_empty = not chunks and not db.scalar(select(exists().where(Chunk.id.isnot(None))))
     context = format_context_for_llm(chunks)
     # A place named in the question ("... in Lincoln today?") wins over the one selected in the UI.
     place = (find_place_in_question(question) or body.location) if in_scope else None
@@ -146,8 +153,9 @@ def send_message(
         yield _sse("sources", saved_sources)
         try:
             if not in_scope:
-                parts.append(OUT_OF_SCOPE)
-                yield _sse("token", OUT_OF_SCOPE)
+                notice = EMPTY_LIBRARY if library_empty else OUT_OF_SCOPE
+                parts.append(notice)
+                yield _sse("token", notice)
             elif not llm_available():
                 parts.append(NO_KEY_NOTICE)
                 yield _sse("token", NO_KEY_NOTICE)
