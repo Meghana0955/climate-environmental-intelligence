@@ -16,6 +16,7 @@ export interface CurrentWeather {
   temperature_2m: number; apparent_temperature: number; relative_humidity_2m: number;
   wind_speed_10m: number; wind_direction_10m: number; weather_code: number;
   weather_description: string; surface_pressure: number; precipitation: number;
+  uv_index: number | null; is_day: number | null;
 }
 export interface CurrentAirQuality {
   pm2_5: number | null; pm10: number | null; pm2_5_status: string; pm10_status: string;

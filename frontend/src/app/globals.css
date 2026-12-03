@@ -290,3 +290,40 @@ html { scroll-behavior: smooth; }
   animation: shimmer 1.6s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) { .shimmer { animation: none; } }
+
+/* ───────────── Weather sky decorations (dashboard hero) ───────────── */
+@keyframes fall { to { background-position-y: 44px; } }
+@keyframes fall-slow { to { background-position-y: 40px; } }
+@keyframes twinkle { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.95; } }
+@keyframes cloud-drift { from { transform: translateX(-12%); } to { transform: translateX(12%); } }
+
+.sky-rain, .sky-snow, .sky-stars { position: absolute; inset: 0; pointer-events: none; }
+.sky-rain {
+  background-image: radial-gradient(ellipse 1px 8px at 50% 50%, rgba(255, 255, 255, 0.55), transparent);
+  background-size: 30px 44px;
+  animation: fall 0.7s linear infinite;
+}
+.sky-snow {
+  background-image: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.95) 1.6px, transparent 2.4px);
+  background-size: 46px 40px;
+  animation: fall-slow 4s linear infinite;
+}
+.sky-stars {
+  background-image:
+    radial-gradient(circle at 12% 22%, #fff 1px, transparent 1.6px), radial-gradient(circle at 38% 12%, #fff 1.2px, transparent 1.8px),
+    radial-gradient(circle at 64% 30%, #fff 1px, transparent 1.6px), radial-gradient(circle at 82% 14%, #fff 1.4px, transparent 2px),
+    radial-gradient(circle at 92% 46%, #fff 1px, transparent 1.6px), radial-gradient(circle at 24% 62%, #fff 1px, transparent 1.6px);
+  animation: twinkle 4.5s ease-in-out infinite;
+}
+.sky-orb { position: absolute; border-radius: 9999px; pointer-events: none; }
+.sky-cloud {
+  position: absolute;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.5);
+  filter: blur(28px);
+  pointer-events: none;
+  animation: cloud-drift 22s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sky-rain, .sky-snow, .sky-stars, .sky-cloud { animation: none; }
+}
