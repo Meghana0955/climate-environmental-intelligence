@@ -14,8 +14,8 @@ from typing import List, Dict, Optional
 
 import faiss
 
-from src.embeddings import embed_query
-from src.vector_store import search_index
+from app.services.embeddings import embed_query
+from app.services.vector_store import search_index
 
 
 def retrieve_relevant_documents(

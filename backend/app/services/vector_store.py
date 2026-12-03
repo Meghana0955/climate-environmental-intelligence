@@ -23,7 +23,7 @@ from typing import List, Dict, Tuple, Optional
 import numpy as np
 import faiss
 
-from src.embeddings import create_embeddings
+from app.services.embeddings import create_embeddings
 
 
 VECTOR_STORE_DIR = "vector_store"

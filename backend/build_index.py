@@ -13,9 +13,9 @@ Usage:
     python build_index.py
 """
 
-from src.document_loader import load_documents
-from src.text_splitter import split_documents
-from src.vector_store import build_vector_store, save_vector_store
+from app.services.document_loader import load_documents
+from app.services.text_splitter import split_documents
+from app.services.vector_store import build_vector_store, save_vector_store
 
 DATA_DIR = "data"
 
