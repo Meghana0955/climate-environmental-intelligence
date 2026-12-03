@@ -1,29 +1,35 @@
 """
-src/llm.py
+LLM integration, isolated so the provider can be swapped.
 
-LLM integration module — isolated so the provider can be swapped easily.
-
-Default provider : Google Gemini (google-genai SDK)
-Configuration    : LLM_API_KEY and LLM_MODEL environment variables
+Default provider : Google Gemini (google-genai SDK), free tier
+Configuration    : LLM_API_KEY / LLM_MODEL in settings
 
 The prompt enforces grounded answering:
   - Answer using only the supplied knowledge-base context
   - Clearly distinguish knowledge-base facts from live API measurements
   - State explicitly when context is insufficient
+
+Failures raise LLMError (the API layer maps them to HTTP errors) instead of
+returning warning strings as answers.
 """
 
-import os
-from typing import Optional
+from typing import Iterator, Optional
 
-from dotenv import load_dotenv
+from google import genai
+from google.genai import types as genai_types
 
-load_dotenv()
+from app.core.config import get_settings
 
-# ── Configuration ────────────────────────────────────────────────────────────
 
-LLM_API_KEY  = os.getenv("LLM_API_KEY", "")
-LLM_MODEL    = os.getenv("LLM_MODEL", "gemini-3.6-flash")
-LLM_PROVIDER = os.getenv("LLM_PROVIDER", "gemini")
+class LLMError(Exception):
+    """Raised when answer generation fails. `kind` is one of: not_configured,
+    invalid_key, quota, failed."""
+
+    def __init__(self, kind: str, message: str):
+        super().__init__(message)
+        self.kind = kind
+        self.message = message
+
 
 # ── Prompt template ──────────────────────────────────────────────────────────
 
@@ -76,92 +82,41 @@ def _build_prompt(question: str, context: str, live_data: Optional[str] = None) 
     )
 
 
-# ── Provider: Gemini ─────────────────────────────────────────────────────────
+# ── Public API ────────────────────────────────────────────────────────────────
 
-def _generate_with_gemini(prompt: str) -> str:
-    """Call the Google Gemini API and return the response text."""
-    try:
-        from google import genai
-        from google.genai import types as genai_types
-    except ImportError:
-        return (
-            "Error: The `google-genai` package is not installed. "
-            "Run: pip install google-genai"
+def is_api_key_configured() -> bool:
+    return bool(get_settings().llm_api_key.strip())
+
+
+def stream_answer(question: str, context: str, live_data: Optional[str] = None) -> Iterator[str]:
+    """Yield the grounded answer as text fragments as the model produces them."""
+    settings = get_settings()
+    if not is_api_key_configured():
+        raise LLMError(
+            "not_configured",
+            "No LLM API key is configured. Set LLM_API_KEY to enable AI-written answers.",
         )
+    if settings.llm_provider.lower() != "gemini":
+        raise LLMError("failed", f"Unknown LLM provider '{settings.llm_provider}'.")
 
-    if not LLM_API_KEY:
-        return (
-            "⚠️ LLM API key not configured.\n\n"
-            "The RAG retrieval system retrieved relevant context (shown below), "
-            "but LLM answer generation requires an API key.\n\n"
-            "To enable AI-generated answers:\n"
-            "1. Copy `.env.example` to `.env`\n"
-            "2. Add your Gemini API key: `LLM_API_KEY=your_key_here`\n"
-            "3. Restart the application\n\n"
-            "Get a free API key at: https://aistudio.google.com/app/apikey"
-        )
-
+    prompt = _build_prompt(question, context, live_data)
     try:
-        client = genai.Client(api_key=LLM_API_KEY)
-        response = client.models.generate_content(
-            model=LLM_MODEL,
+        client = genai.Client(api_key=settings.llm_api_key)
+        stream = client.models.generate_content_stream(
+            model=settings.llm_model,
             contents=prompt,
             config=genai_types.GenerateContentConfig(
-                temperature=0.2,        # low temperature for factual answers
+                temperature=0.2,  # low temperature for factual answers
                 max_output_tokens=1024,
             ),
         )
-        return response.text.strip()
-
-    except Exception as exc:
-        error_str = str(exc)
-        if "API_KEY_INVALID" in error_str or "invalid" in error_str.lower():
-            return (
-                "⚠️ The provided LLM API key is invalid or expired.\n"
-                "Please check LLM_API_KEY in your .env file."
-            )
-        if "quota" in error_str.lower() or "429" in error_str:
-            return (
-                "⚠️ API quota exceeded. Please wait and try again, "
-                "or check your Gemini API usage limits."
-            )
-        return f"⚠️ LLM generation failed: {error_str}"
-
-
-# ── Public API ────────────────────────────────────────────────────────────────
-
-def generate_answer(
-    question: str,
-    context: str,
-    live_data: Optional[str] = None,
-) -> str:
-    """
-    Generate a grounded answer using the configured LLM provider.
-
-    Parameters
-    ----------
-    question  : str           — user question
-    context   : str           — retrieved knowledge-base context
-    live_data : str, optional — formatted live API measurements to include
-
-    Returns
-    -------
-    str — LLM-generated answer, or an error/fallback message
-    """
-    if not question or not question.strip():
-        return "Please provide a question."
-
-    prompt = _build_prompt(question, context, live_data)
-
-    if LLM_PROVIDER.lower() == "gemini":
-        return _generate_with_gemini(prompt)
-
-    return (
-        f"⚠️ Unknown LLM provider '{LLM_PROVIDER}'. "
-        "Set LLM_PROVIDER=gemini in your .env file."
-    )
-
-
-def is_api_key_configured() -> bool:
-    """Return True if an LLM API key is present in the environment."""
-    return bool(LLM_API_KEY and LLM_API_KEY.strip())
+        for chunk in stream:
+            if chunk.text:
+                yield chunk.text
+    except Exception as exc:  # the SDK raises several error types
+        text = str(exc).lower()
+        if "api_key_invalid" in text or "api key not valid" in text:
+            raise LLMError("invalid_key", "The configured LLM API key is invalid or expired.") from exc
+        if "quota" in text or "429" in text or "resource_exhausted" in text:
+            raise LLMError("quota", "The LLM quota is exhausted. Please try again shortly.") from exc
+        raise LLMError("failed", "Answer generation failed.") from exc
