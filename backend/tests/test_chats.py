@@ -127,3 +127,10 @@ def test_saved_locations(client):
     assert other.delete(f"/api/locations/{created.json()['id']}").status_code == 404
 
     assert client.delete(f"/api/locations/{created.json()['id']}").status_code == 204
+
+
+def test_message_flood_is_rate_limited(client, mock_rag):
+    chat_id = new_chat(client)
+    codes = [client.post(f"/api/chats/{chat_id}/messages", json={"content": "How dangerous is PM2.5?"}).status_code for _ in range(13)]
+    assert codes[:12] == [200] * 12
+    assert codes[12] == 429

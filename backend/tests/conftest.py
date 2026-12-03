@@ -10,6 +10,7 @@ from sqlalchemy.orm import sessionmaker
 
 import app.models  # noqa: F401
 from app.db.base import Base
+from app.core.rate_limit import limiter
 from app.db.session import get_db
 from app.main import app
 
@@ -48,3 +49,9 @@ def db_client(test_engine):
     app.dependency_overrides.clear()
     with test_engine.begin() as conn:
         conn.execute(text("TRUNCATE users RESTART IDENTITY CASCADE"))
+
+
+@pytest.fixture(autouse=True)
+def _fresh_rate_limits():
+    limiter.reset()
+    yield

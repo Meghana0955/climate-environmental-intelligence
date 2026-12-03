@@ -98,3 +98,16 @@ def test_google_login_rejects_bad_credential(db_client, monkeypatch):
 
     monkeypatch.setattr("app.api.auth.verify_google_credential", boom)
     assert db_client.post("/api/auth/google", json={"credential": "x" * 20}).status_code == 401
+
+
+def test_repeated_wrong_passwords_get_rate_limited(db_client):
+    register(db_client)
+    db_client.cookies.clear()
+    bad = {"email": CREDS["email"], "password": "wrong-pass-1"}
+    codes = [db_client.post("/api/auth/login", json=bad).status_code for _ in range(9)]
+    assert codes[:8] == [401] * 8
+    last = db_client.post("/api/auth/login", json=bad)
+    assert last.status_code == 429
+    assert int(last.headers["retry-after"]) >= 1
+    # Even the right password is refused while the account is throttled.
+    assert db_client.post("/api/auth/login", json={"email": CREDS["email"], "password": CREDS["password"]}).status_code == 429
