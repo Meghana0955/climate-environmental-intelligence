@@ -27,6 +27,12 @@ class Settings(BaseSettings):
     cookie_secure: bool = False  # True behind HTTPS in production
     google_client_id: str = ""   # OAuth 2.0 Web client ID for Google sign-in
 
+    # Rate limiting (in-memory, per process). When running behind proxies, set
+    # this to how many proxy hops append to X-Forwarded-For so the real client
+    # IP is read from the right place instead of trusting a spoofable header.
+    rate_limit_enabled: bool = True
+    trusted_proxy_hops: int = 0
+
     # Below this cosine similarity the question is treated as out of scope and
     # no LLM call is made (saves quota, avoids made-up answers).
     min_similarity: float = 0.3
