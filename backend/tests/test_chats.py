@@ -35,7 +35,7 @@ def client(db_client):
 @pytest.fixture
 def mock_rag(monkeypatch):
     monkeypatch.setattr("app.api.chats.retrieve_relevant_documents", lambda db, q, top_k=5: [CHUNK])
-    monkeypatch.setattr("app.api.chats.is_api_key_configured", lambda: True)
+    monkeypatch.setattr("app.api.chats.llm_available", lambda: True)
     monkeypatch.setattr("app.api.chats.stream_answer", lambda q, c, live=None: iter(["PM2.5 is ", "dangerous."]))
 
 
@@ -90,7 +90,7 @@ def test_out_of_scope_question_skips_the_llm(client, monkeypatch):
 
 
 def test_without_api_key_returns_sources_and_notice(client, mock_rag, monkeypatch):
-    monkeypatch.setattr("app.api.chats.is_api_key_configured", lambda: False)
+    monkeypatch.setattr("app.api.chats.llm_available", lambda: False)
     chat_id = new_chat(client)
     events = parse_sse(client.post(f"/api/chats/{chat_id}/messages", json={"content": "How dangerous is PM2.5?"}).text)
     assert events[0][1][0]["source"] == "pollution.txt"
