@@ -11,6 +11,7 @@ from sqlalchemy.orm import sessionmaker
 import app.models  # noqa: F401
 from app.db.base import Base
 from app.core.rate_limit import limiter
+from app.services import cache as upstream_cache
 from app.db.session import get_db
 from app.main import app
 
@@ -57,4 +58,5 @@ def db_client(test_engine):
 @pytest.fixture(autouse=True)
 def _fresh_rate_limits():
     limiter.reset()
+    upstream_cache.clear()
     yield
