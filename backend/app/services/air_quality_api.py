@@ -8,6 +8,9 @@ API reference: https://open-meteo.com/en/docs/air-quality-api
 """
 
 import requests
+
+from app.services.cache import cached
+from app.services.upstream import http_error
 from typing import Optional
 
 
@@ -57,6 +60,7 @@ def _qualitative_status(value: Optional[float], thresholds: list) -> str:
     return "Hazardous"
 
 
+@cached("aq_current", fresh=900, stale=6 * 3600)
 def get_current_air_quality(latitude: float, longitude: float) -> dict:
     """
     Fetch the most recent air-quality measurements for a location.
@@ -133,13 +137,14 @@ def get_current_air_quality(latitude: float, longitude: float) -> dict:
     except requests.exceptions.Timeout:
         return {"error": "Air quality API request timed out. Please try again."}
     except requests.exceptions.HTTPError as exc:
-        return {"error": f"Air quality API returned HTTP error: {exc}"}
+        return http_error(exc, "air-quality service")
     except (KeyError, ValueError) as exc:
         return {"error": f"Unexpected air quality API response: {exc}"}
     except Exception as exc:
         return {"error": f"Air quality data retrieval failed: {exc}"}
 
 
+@cached("aq_hourly", fresh=1800, stale=6 * 3600)
 def get_hourly_air_quality(latitude: float, longitude: float, hours: int = 24) -> dict:
     """
     Fetch hourly air-quality data for trend charts.
@@ -204,6 +209,6 @@ def get_hourly_air_quality(latitude: float, longitude: float, hours: int = 24) -
     except requests.exceptions.Timeout:
         return {"error": "Air quality API request timed out."}
     except requests.exceptions.HTTPError as exc:
-        return {"error": f"Air quality API HTTP error: {exc}"}
+        return http_error(exc, "air-quality service")
     except Exception as exc:
         return {"error": f"Hourly air quality retrieval failed: {exc}"}

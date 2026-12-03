@@ -8,6 +8,9 @@ Public API: https://geocoding-api.open-meteo.com/v1/search
 """
 
 import requests
+
+from app.services.cache import cached
+from app.services.upstream import http_error
 from typing import Optional
 
 
@@ -32,6 +35,7 @@ CITY_ALIASES = {
 }
 
 
+@cached("geocode", fresh=24 * 3600, stale=7 * 24 * 3600)
 def geocode_city(city_name: str) -> Optional[dict]:
     """
     Convert a city name into geographic coordinates.
@@ -105,7 +109,7 @@ def geocode_city(city_name: str) -> Optional[dict]:
     except requests.exceptions.Timeout:
         return {"error": "Geocoding request timed out. Please try again."}
     except requests.exceptions.HTTPError as exc:
-        return {"error": f"Geocoding API returned an error: {exc}"}
+        return http_error(exc, "location search service")
     except (KeyError, ValueError) as exc:
         return {"error": f"Unexpected geocoding response format: {exc}"}
     except Exception as exc:
@@ -115,24 +119,9 @@ def geocode_city(city_name: str) -> Optional[dict]:
 REVERSE_GEOCODING_API_URL = "https://api.bigdatacloud.net/data/reverse-geocode-client"
 
 
-def reverse_geocode(latitude: float, longitude: float) -> dict:
-    """
-    Turn coordinates into a place name (used for "your current location").
-
-    Open-Meteo has no reverse geocoding, so this uses BigDataCloud's free,
-    keyless client endpoint. It receives only the coordinates, sent from this
-    server (not the visitor's browser), and nothing is stored.
-
-    Returns {name, country, display_name, latitude, longitude}. If the lookup
-    fails, the name falls back to "Your location" so weather still works.
-    """
-    fallback = {
-        "name": "Your location",
-        "country": "",
-        "display_name": "Your location",
-        "latitude": latitude,
-        "longitude": longitude,
-    }
+@cached("reverse_geocode", fresh=24 * 3600, stale=7 * 24 * 3600)
+def _lookup_place_name(latitude: float, longitude: float) -> dict:
+    """Ask BigDataCloud (free, keyless) what is at these coordinates. Failures are {"error": ...}."""
     try:
         response = requests.get(
             REVERSE_GEOCODING_API_URL,
@@ -142,21 +131,33 @@ def reverse_geocode(latitude: float, longitude: float) -> dict:
         response.raise_for_status()
         data = response.json()
     except (requests.exceptions.RequestException, ValueError):
-        return fallback
+        return {"error": "Place lookup unavailable."}
 
     name = data.get("city") or data.get("locality") or data.get("principalSubdivision")
     if not name:
-        return fallback
+        return {"error": "No place name for these coordinates."}
     country = data.get("countryName", "")
     region = data.get("principalSubdivision", "")
     parts = [name] + ([region] if region and region != name else []) + ([country] if country else [])
-    return {
-        "name": name,
-        "country": country,
-        "display_name": ", ".join(parts),
-        "latitude": latitude,
-        "longitude": longitude,
-    }
+    return {"name": name, "country": country, "display_name": ", ".join(parts)}
+
+
+def reverse_geocode(latitude: float, longitude: float) -> dict:
+    """
+    Turn coordinates into a place name (used for "your current location").
+
+    Open-Meteo has no reverse geocoding, so this uses BigDataCloud's free, keyless client
+    endpoint. It receives only the coordinates (rounded to about 1 km), sent from this server,
+    and nothing is stored. Successful lookups are cached; if the lookup fails the name falls
+    back to "Your location" so weather still works (the fallback itself is never cached).
+
+    Returns {name, country, display_name, latitude, longitude}.
+    """
+    found = _lookup_place_name(latitude, longitude)
+    if "error" in found:
+        return {"name": "Your location", "country": "", "display_name": "Your location",
+                "latitude": latitude, "longitude": longitude}
+    return {**found, "latitude": latitude, "longitude": longitude}
 
 
 def is_valid_coordinates(latitude: float, longitude: float) -> bool:

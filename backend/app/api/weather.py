@@ -8,9 +8,10 @@ router = APIRouter(tags=["live data"])
 
 
 def _raise_on_error(payload: dict) -> dict:
-    """The service layer reports failures as {"error": ...}; map to HTTP 502."""
+    """The service layer reports failures as {"error": ...}. 503 when the provider is rate limiting us, else 502."""
     if "error" in payload:
-        raise HTTPException(status_code=502, detail=payload["error"])
+        status = 503 if payload.get("rate_limited") else 502
+        raise HTTPException(status_code=status, detail=payload["error"], headers={"Retry-After": "60"} if status == 503 else None)
     return payload
 
 

@@ -8,6 +8,9 @@ API reference: https://open-meteo.com/en/docs
 """
 
 import requests
+
+from app.services.cache import cached
+from app.services.upstream import http_error
 from typing import Optional
 
 
@@ -44,6 +47,7 @@ WMO_CODES = {
 }
 
 
+@cached("weather_current", fresh=600, stale=6 * 3600)
 def get_current_weather(latitude: float, longitude: float) -> dict:
     """
     Fetch current weather conditions for a given location.
@@ -122,13 +126,14 @@ def get_current_weather(latitude: float, longitude: float) -> dict:
     except requests.exceptions.Timeout:
         return {"error": "Weather API request timed out. Please try again."}
     except requests.exceptions.HTTPError as exc:
-        return {"error": f"Weather API returned HTTP error: {exc}"}
+        return http_error(exc, "weather service")
     except (KeyError, ValueError) as exc:
         return {"error": f"Unexpected weather API response: {exc}"}
     except Exception as exc:
         return {"error": f"Weather data retrieval failed: {exc}"}
 
 
+@cached("weather_hourly", fresh=1800, stale=6 * 3600)
 def get_hourly_weather(latitude: float, longitude: float, hours: int = 24) -> dict:
     """
     Fetch hourly temperature data for trend charts.
@@ -191,6 +196,6 @@ def get_hourly_weather(latitude: float, longitude: float, hours: int = 24) -> di
     except requests.exceptions.Timeout:
         return {"error": "Weather API request timed out."}
     except requests.exceptions.HTTPError as exc:
-        return {"error": f"Weather API HTTP error: {exc}"}
+        return http_error(exc, "weather service")
     except Exception as exc:
         return {"error": f"Hourly weather retrieval failed: {exc}"}
