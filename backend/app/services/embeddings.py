@@ -1,84 +1,44 @@
 """
-src/embeddings.py
+Local text embeddings with fastembed (ONNX runtime).
 
-Wraps the Sentence Transformer model for generating text embeddings.
-
-Model: all-MiniLM-L6-v2
-    - 384-dimensional embeddings
-    - Fast inference, small memory footprint
-    - Well-suited for semantic similarity tasks
-    - Fully local — no API key required
-
-The model is loaded once at module level and reused across all calls
-to avoid the overhead of repeated initialisation.
+Uses the same all-MiniLM-L6-v2 model as before (384 dimensions) but without
+PyTorch, which keeps the deployed image small and cold starts fast.
+Vectors are L2-normalised, so cosine similarity == dot product.
 """
 
+from typing import List, Optional
+
 import numpy as np
-from typing import List
-from sentence_transformers import SentenceTransformer
+from fastembed import TextEmbedding
+
+MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
+EMBEDDING_DIM = 384
+
+_model: Optional[TextEmbedding] = None  # lazy-loaded on first use
 
 
-# Load once when this module is first imported.
-# Streamlit's @st.cache_resource handles caching at the app level,
-# but this module-level singleton prevents double-loading in tests.
-_MODEL_NAME = "all-MiniLM-L6-v2"
-_model: SentenceTransformer = None  # lazy-loaded on first use
-
-
-def _get_model() -> SentenceTransformer:
-    """Return the shared embedding model, loading it if necessary."""
+def _get_model() -> TextEmbedding:
     global _model
     if _model is None:
-        _model = SentenceTransformer(_MODEL_NAME)
+        _model = TextEmbedding(model_name=MODEL_NAME)
     return _model
 
 
+def _normalise(vectors: np.ndarray) -> np.ndarray:
+    norms = np.linalg.norm(vectors, axis=1, keepdims=True)
+    return (vectors / np.clip(norms, 1e-12, None)).astype(np.float32)
+
+
 def create_embeddings(texts: List[str]) -> np.ndarray:
-    """
-    Convert a list of text strings into embedding vectors.
-
-    Parameters
-    ----------
-    texts : list of str — document chunks or any text
-
-    Returns
-    -------
-    np.ndarray of shape (len(texts), 384), dtype float32
-    """
+    """Embed many texts. Returns an array of shape (len(texts), 384)."""
     if not texts:
-        return np.empty((0, 384), dtype=np.float32)
-
-    model = _get_model()
-    embeddings = model.encode(
-        texts,
-        batch_size=32,
-        show_progress_bar=False,
-        convert_to_numpy=True,
-        normalize_embeddings=True,  # cosine similarity via inner product
-    )
-    return embeddings.astype(np.float32)
+        return np.empty((0, EMBEDDING_DIM), dtype=np.float32)
+    vectors = np.array(list(_get_model().embed(texts)), dtype=np.float32)
+    return _normalise(vectors)
 
 
 def embed_query(query: str) -> np.ndarray:
-    """
-    Convert a single query string into an embedding vector.
-
-    Parameters
-    ----------
-    query : str — user question
-
-    Returns
-    -------
-    np.ndarray of shape (1, 384), dtype float32
-    """
+    """Embed one query. Returns a 1-D array of length 384."""
     if not query or not query.strip():
         raise ValueError("Query text cannot be empty.")
-
-    model = _get_model()
-    embedding = model.encode(
-        [query.strip()],
-        show_progress_bar=False,
-        convert_to_numpy=True,
-        normalize_embeddings=True,
-    )
-    return embedding.astype(np.float32)
+    return create_embeddings([query.strip()])[0]
