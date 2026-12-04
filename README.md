@@ -12,24 +12,29 @@ see exactly which passages it came from, and add live weather and air quality fo
 
 ---
 
-## Contents
+## Agenda
 
-1. [What this project is](#what-this-project-is)
-2. [Screenshots](#screenshots)
-3. [The outcome](#the-outcome)
-4. [How it works](#how-it-works)
-5. [Tech stack](#tech-stack)
-6. [Run it yourself (clone, install, run)](#run-it-yourself-clone-install-run)
-7. [Using the app](#using-the-app)
-8. [Configuration reference](#configuration-reference)
-9. [API overview](#api-overview)
-10. [Project structure](#project-structure)
-11. [Testing and evaluation](#testing-and-evaluation)
-12. [Design decisions](#design-decisions-and-why)
-13. [Security and privacy](#security-and-privacy)
-14. [Limitations](#limitations)
-15. [Deployment](#deployment)
-16. [Roadmap](#roadmap)
+| # | Section | What you will find |
+|---|---|---|
+| 1 | [What this project is](#what-this-project-is) | The idea in one minute |
+| 2 | [Architecture](#architecture) | **System diagram**, hosting, data model |
+| 3 | [How it works](#how-it-works) | **Pipeline diagram** of one question, step by step |
+| 4 | [Screenshots](#screenshots) | Landing, auth, chat, dashboard, admin, mobile |
+| 5 | [The outcome](#the-outcome) | Measured results and what was not done |
+| 6 | [Tech stack](#tech-stack) | Every layer and why it was chosen |
+| 7 | [Run it yourself](#run-it-yourself-clone-install-run) | Clone, install, run, get your keys |
+| 8 | [Using the app](#using-the-app) | A short tour with screenshots |
+| 9 | [Configuration reference](#configuration-reference) | Every environment variable |
+| 10 | [API overview](#api-overview) | Endpoints |
+| 11 | [Project structure](#project-structure) | Where things live |
+| 12 | [Testing and evaluation](#testing-and-evaluation) | Tests and retrieval metrics |
+| 13 | [Design decisions](#design-decisions-and-why) | The trade-offs, for interviews |
+| 14 | [Security and privacy](#security-and-privacy) | What is protected and what leaves your server |
+| 15 | [Limitations](#limitations) | Honest limits |
+| 16 | [Deployment](#deployment) | Vercel + Render + Neon |
+| 17 | [Roadmap](#roadmap) | What comes next |
+
+**Live demo:** https://climate-environmental-intelligence.vercel.app (free hosting: the first request after a quiet period can take about a minute).
 
 ---
 
@@ -55,6 +60,60 @@ limiting, and an animated landing page that explains every step of the pipeline.
 
 It was built as a portfolio project to practise the full path from data to deployment:
 retrieval quality measured instead of assumed, security done properly, and honest limits.
+
+---
+
+## Architecture
+
+<p align="center">
+  <img src="docs/diagrams/architecture.png" alt="Architecture diagram: browser, Next.js on Vercel, FastAPI on Render, Neon PostgreSQL with pgvector, Gemini, BigDataCloud and Open-Meteo" width="1000">
+</p>
+
+| Part | Hosted on | Job |
+|---|---|---|
+| **Next.js 16 frontend** | Vercel | Pages and UI. Rewrites `/api/*` to the backend so the browser only ever talks to one origin and cookies stay first-party. |
+| **FastAPI backend** | Render | Authentication, rate limiting, retrieval, prompt building, streaming, live-data proxy, ingestion. |
+| **PostgreSQL + pgvector** | Neon | Users, chats, saved places and the searchable library (vectors and full-text in one database). |
+| **Google Gemini** | Google | Writes the answer from the retrieved passages. Optional: demo mode works without it. |
+| **Open-Meteo** | Open-Meteo | Weather, air quality and city search. The dashboard calls it from the browser to avoid shared-IP rate limits. |
+| **BigDataCloud** | BigDataCloud | Turns coordinates into a place name. |
+
+### Data model
+
+<p align="center">
+  <img src="docs/diagrams/data-model.png" alt="Entity diagram of users, chat sessions, messages, saved locations, documents and chunks" width="1000">
+</p>
+
+Chat history stores each answer's citations in `messages.sources`, so old conversations stay linked to the passages they used.
+The diagrams are SVG sources in [`docs/diagrams/`](docs/diagrams) with PNG exports.
+
+---
+
+## How it works
+
+<p align="center">
+  <img src="docs/diagrams/question-pipeline.png" alt="Diagram: the eight steps from a question to a streamed, cited answer, with a refusal branch at step 5" width="1000">
+</p>
+
+
+**The path of one question, in words**
+
+1. **Ask.** `POST /api/chats/{id}/messages` with your session cookie. Limited to 12 per minute and 150 per day per user.
+2. **Embed.** The question becomes 384 numbers capturing its meaning (runs on our server).
+3. **Search twice.** Meaning search (pgvector cosine distance, HNSW index) and keyword search (Postgres full-text, GIN index), top 20 each.
+4. **Merge.** Weighted reciprocal rank fusion: `score = weight / (60 + rank)`, keyword weight 0.5. Keep the best 5 passages (about 600 characters each, 100 overlap).
+5. **Decide.** If the best passage's cosine similarity is below 0.30, refuse and stop: no model call.
+6. **Add live data (optional).** If the question names a place ("... in Lincoln today?"), that place is geocoded; otherwise the selected or current location is used. Its current weather and air quality are attached, labelled live, together with a short air-quality guide.
+7. **Generate.** Gemini Flash (via Google's Interactions API, `store=false`, low thinking level, up to 2,048 tokens) receives the rules as a system instruction: answer directly first (yes, no or it depends), explain why in plain language using only the supplied passages and live readings, say which place the readings are for, never invent facts, and cite file names. If the main model is busy, a fallback model is tried.
+8. **Stream and save.** Words stream back as server-sent events; the answer and its sources are stored together.
+
+---
+
+The landing page explains the same steps with the real settings from the code:
+
+<p align="center">
+  <img src="docs/screenshots/03-landing-pipeline-steps.png" alt="Landing page section showing the pipeline steps with the real settings" width="900">
+</p>
 
 ---
 
@@ -150,7 +209,7 @@ What you get when you run this project, and what was actually measured.
 | **Product** | A working, signed-in web app: chat with citations, history, saved places, live dashboard, admin upload, animated landing page, responsive down to phone width. |
 | **Retrieval quality** | On 33 hand-written questions: the correct passage is ranked **#1 in 75.8%** of cases, in the **top 3 in 93.9%**, in the **top 5 in 97.0%** (mean reciprocal rank 0.851). Meaning-only search scored 69.7% / 90.9% / 97.0% (MRR 0.818). |
 | **Safety behaviour** | Out-of-scope questions are refused without calling the model; the model is told to answer only from retrieved context. |
-| **Automated tests** | **57 backend tests** (auth, rate limiting, retrieval, chat streaming, admin, geocoding, demo LLM) and **9 frontend unit tests** (weather and guidance logic), plus lint, type-check and a production build, all passing. |
+| **Automated tests** | **135 backend tests** (auth, rate limiting, retrieval, chat streaming, admin, Gemini errors and fallback, place detection, caching, geocoding, demo LLM) and **9 frontend unit tests** (weather and guidance logic), plus lint, type-check and a production build, all passing. |
 | **Cost** | Designed for free tiers: Vercel, Render, Neon, Gemini free tier, Open-Meteo. No card needed. |
 | **Footprint** | The library is 7 documents (62 passages, 384-number embeddings). Embeddings run locally on ONNX, no PyTorch. |
 
@@ -159,34 +218,7 @@ was chosen by comparing two values on the same set, so the gain from adding keyw
 Merging the two searches with equal weight did not beat meaning-only at rank 1, which is why the weighting exists.
 Reproduce it with `python -m scripts.eval_retrieval --mode vector` and `--mode hybrid`.
 
-**What was not done:** Docker images, CI, and a live deployment (a step-by-step guide exists, see [Deployment](#deployment)).
-Streaming from a real Gemini key was not exercised for the screenshots; that code path is covered by tests with mocks.
-
----
-
-## How it works
-
-```
-Browser ──► Next.js (App Router, TypeScript, Tailwind)
-              │   /api/* is rewritten to the backend: same origin, first-party cookies
-              ▼
-            FastAPI ──► PostgreSQL + pgvector   users, chats, messages, saved places,
-              │                                  documents, chunks (vector(384) + full-text)
-              ├──► fastembed (all-MiniLM-L6-v2, ONNX, local)
-              ├──► Google Gemini (streamed generation)   [or demo mode]
-              └──► Open-Meteo (weather, air quality, city search)
-```
-
-**The path of one question**
-
-1. **Ask.** `POST /api/chats/{id}/messages` with your session cookie. Limited to 12 per minute and 150 per day per user.
-2. **Embed.** The question becomes 384 numbers capturing its meaning (runs on our server).
-3. **Search twice.** Meaning search (pgvector cosine distance, HNSW index) and keyword search (Postgres full-text, GIN index), top 20 each.
-4. **Merge.** Weighted reciprocal rank fusion: `score = weight / (60 + rank)`, keyword weight 0.5. Keep the best 5 passages (about 600 characters each, 100 overlap).
-5. **Decide.** If the best passage's cosine similarity is below 0.30, refuse and stop: no model call.
-6. **Add live data (optional).** If the question names a place ("... in Lincoln today?"), that place is geocoded; otherwise the selected or current location is used. Its current weather and air quality are attached, labelled live, together with a short air-quality guide.
-7. **Generate.** Gemini Flash (via Google's Interactions API, `store=false`, low thinking level, up to 2,048 tokens) receives the rules as a system instruction: answer directly first (yes, no or it depends), explain why in plain language using only the supplied passages and live readings, say which place the readings are for, never invent facts, and cite file names. If the main model is busy, a fallback model is tried.
-8. **Stream and save.** Words stream back as server-sent events; the answer and its sources are stored together.
+**Deployed** on Vercel, Render and Neon (see [Deployment](#deployment)). **What was not done:** Docker images and CI. The screenshots were taken in demo mode; Gemini streaming is covered by tests with mocks and was exercised locally with a real key.
 
 ---
 
@@ -385,11 +417,23 @@ means your Gmail is not in Test users. New settings can take a few minutes to ap
 
 ## Using the app
 
-1. **Ask a question.** Click a suggestion or type your own. Answers cite their sources; expand **Sources** to read the passages and match percentages.
-2. **Add live readings.** Under the message box, choose a place in **Live readings**. By default it is your current location.
-3. **Open Live conditions.** See weather, UV, pollutants, charts and guidance. **Save place** to keep a city; saved places show live cards.
-4. **Hand a question over.** The "Ask the assistant" shortcuts on the dashboard open a chat with a question about the current readings.
-5. **Come back later.** Your conversations are listed in the sidebar with their sources.
+**1. Ask a question.** Click a suggestion or type your own. Answers cite their sources; expand **Sources** to read the passages and match percentages.
+
+<p align="center"><img src="docs/screenshots/13-chat-empty.png" alt="Chat start screen with suggested questions" width="820"></p>
+
+**2. Read the answer and its receipts.** Live readings sit beside the library facts and are labelled as live.
+
+<p align="center"><img src="docs/screenshots/15-chat-sources.png" alt="Answer with the expanded sources" width="820"></p>
+
+**3. Open Live conditions.** See weather, UV, pollutants, 24-hour charts and guidance. **Save place** to keep a city; saved places show live cards. The "Ask the assistant" shortcuts hand a question over to the chat.
+
+<p align="center"><img src="docs/screenshots/09-dashboard-hero.png" alt="Dashboard for the current location" width="820"></p>
+
+**4. Come back later.** Your conversations are listed in the sidebar with their sources.
+
+**5. Admins grow the library.** Make yourself admin (see below) and upload `.txt` or `.md` files.
+
+<p align="center"><img src="docs/screenshots/17-admin-library.png" alt="Admin library page" width="820"></p>
 
 ---
 
@@ -462,6 +506,7 @@ frontend/
   DESIGN.md       palette, type and measured contrast
 data/             the knowledge base (7 .txt documents)
 docs/screenshots/ images used in this README
+docs/diagrams/    architecture, pipeline and data-model diagrams (SVG + PNG)
 DEPLOYMENT.md     step-by-step Vercel + Render + Neon guide
 ```
 
@@ -473,7 +518,7 @@ DEPLOYMENT.md     step-by-step Vercel + Render + Neon guide
 # Backend (from backend/, venv active). DB tests use a separate database:
 psql -d postgres -c "CREATE DATABASE climate_test OWNER climate;"
 psql -d climate_test -c "CREATE EXTENSION vector;"
-pytest                                   # 57 tests; set TEST_DATABASE_URL if your port or credentials differ
+pytest                                   # 135 tests; set TEST_DATABASE_URL if your port or credentials differ
 
 # Retrieval evaluation (needs the ingested database)
 python -m scripts.eval_retrieval --mode vector
@@ -541,7 +586,7 @@ Tests that need a database skip themselves if none is available. External servic
 
 ## Roadmap
 
-1. Dockerfile, GitHub Actions CI, and a live deployment.
+1. Dockerfile and GitHub Actions CI.
 2. A larger knowledge base and evaluation set; PDF uploads.
 3. Frontend component and end-to-end tests.
 
